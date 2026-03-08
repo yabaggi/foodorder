@@ -1,0 +1,648 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <style>
+    :root { --primary:#FF6B35; --primary-dark:#E55A2B; --primary-light:#FFF0EB; --accent:#00B894; --bg:#F0F2F5; --card:#fff; --text:#2D3436; --text-light:#636E72; --border:#E9ECEF; --shadow:0 2px 12px rgba(0,0,0,0.08); --radius:14px; --radius-sm:8px; }
+    * { margin:0; padding:0; box-sizing:border-box; }
+    body { font-family:'Inter',sans-serif; background:var(--bg); color:var(--text); }
+
+    /* Loader & Toast (same as customer) */
+    .loader-overlay { position:fixed; inset:0; background:rgba(255,255,255,0.85); display:flex; align-items:center; justify-content:center; z-index:9999; }
+    .loader-overlay.hidden { display:none; }
+    .spinner { width:44px; height:44px; border:4px solid var(--border); border-top-color:var(--primary); border-radius:50%; animation:spin 0.8s linear infinite; }
+    @keyframes spin { to { transform:rotate(360deg); } }
+    .toast-container { position:fixed; top:20px; right:20px; z-index:10000; display:flex; flex-direction:column; gap:8px; }
+    .toast { padding:14px 20px; border-radius:var(--radius-sm); color:#fff; font-size:14px; font-weight:500; box-shadow:0 8px 30px rgba(0,0,0,0.12); animation:slideIn 0.3s ease; min-width:260px; }
+    .toast.success { background:var(--accent); } .toast.error { background:#E74C3C; } .toast.info { background:#3498DB; }
+    @keyframes slideIn { from { transform:translateX(100%); opacity:0; } to { transform:translateX(0); opacity:1; } }
+
+    /* Login Page */
+    .login-page { min-height:100vh; display:flex; align-items:center; justify-content:center; padding:20px; }
+    .login-card { background:#fff; padding:40px 32px; border-radius:var(--radius); box-shadow:var(--shadow); width:100%; max-width:400px; text-align:center; }
+    .login-card h1 { font-size:24px; margin-bottom:8px; }
+    .login-card p { color:var(--text-light); margin-bottom:24px; font-size:14px; }
+    .login-card input { width:100%; padding:14px 16px; border:2px solid var(--border); border-radius:var(--radius-sm); font-size:15px; font-family:inherit; margin-bottom:16px; outline:none; transition:0.2s; }
+    .login-card input:focus { border-color:var(--primary); }
+    .login-card button { width:100%; padding:14px; background:var(--primary); color:#fff; border:none; border-radius:var(--radius-sm); font-size:16px; font-weight:700; cursor:pointer; font-family:inherit; }
+
+    /* Admin Layout */
+    .admin-layout { display:flex; min-height:100vh; }
+    .admin-layout.hidden { display:none; }
+    .sidebar { width:250px; background:#1E272E; color:#fff; padding:20px 0; display:flex; flex-direction:column; position:fixed; top:0; bottom:0; z-index:100; transition:0.3s; }
+    .sidebar-logo { padding:0 20px 24px; font-size:20px; font-weight:800; color:var(--primary); display:flex; align-items:center; gap:10px; border-bottom:1px solid rgba(255,255,255,0.1); }
+    .sidebar-nav { flex:1; padding:16px 0; }
+    .sidebar-nav button { width:100%; padding:14px 24px; background:none; border:none; color:rgba(255,255,255,0.6); font-size:14px; font-weight:500; cursor:pointer; text-align:left; display:flex; align-items:center; gap:12px; transition:0.2s; font-family:inherit; }
+    .sidebar-nav button:hover, .sidebar-nav button.active { color:#fff; background:rgba(255,255,255,0.08); }
+    .sidebar-nav button.active { border-left:3px solid var(--primary); }
+    .sidebar-nav button i { width:20px; text-align:center; }
+    .main-content { flex:1; margin-left:250px; padding:24px; }
+
+    /* Mobile sidebar toggle */
+    .mobile-header { display:none; background:#1E272E; padding:14px 20px; color:#fff; align-items:center; justify-content:space-between; position:sticky; top:0; z-index:99; }
+    .mobile-header button { background:none; border:none; color:#fff; font-size:22px; cursor:pointer; }
+    .sidebar-overlay { display:none; position:fixed; inset:0; background:rgba(0,0,0,0.5); z-index:99; }
+
+    @media(max-width:768px) {
+      .mobile-header { display:flex; }
+      .sidebar { transform:translateX(-100%); z-index:200; }
+      .sidebar.open { transform:translateX(0); }
+      .sidebar-overlay.open { display:block; }
+      .main-content { margin-left:0; padding:16px; }
+    }
+
+    /* Stats Cards */
+    .stats-grid { display:grid; grid-template-columns:repeat(auto-fit, minmax(200px, 1fr)); gap:16px; margin-bottom:24px; }
+    .stat-card { background:#fff; border-radius:var(--radius); padding:20px; box-shadow:var(--shadow); }
+    .stat-card .stat-icon { width:48px; height:48px; border-radius:12px; display:flex; align-items:center; justify-content:center; font-size:20px; margin-bottom:12px; }
+    .stat-card h3 { font-size:28px; margin-bottom:4px; }
+    .stat-card p { font-size:13px; color:var(--text-light); }
+    .icon-orders { background:#FFF0EB; color:var(--primary); }
+    .icon-revenue { background:#E8FBF5; color:var(--accent); }
+    .icon-pending { background:#FFF3CD; color:#856404; }
+    .icon-users { background:#D1ECF1; color:#0C5460; }
+
+    /* Table */
+    .admin-card { background:#fff; border-radius:var(--radius); box-shadow:var(--shadow); overflow:hidden; margin-bottom:20px; }
+    .admin-card-header { padding:20px; border-bottom:1px solid var(--border); display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:12px; }
+    .admin-card-header h3 { font-size:18px; }
+    .filter-group { display:flex; gap:8px; flex-wrap:wrap; }
+    .filter-btn { padding:8px 16px; border-radius:20px; border:2px solid var(--border); background:#fff; font-size:12px; font-weight:600; cursor:pointer; transition:0.2s; font-family:inherit; }
+    .filter-btn.active, .filter-btn:hover { background:var(--primary); color:#fff; border-color:var(--primary); }
+    .admin-table { width:100%; border-collapse:collapse; }
+    .admin-table th { padding:12px 16px; text-align:left; font-size:12px; text-transform:uppercase; color:var(--text-light); background:var(--bg); font-weight:700; }
+    .admin-table td { padding:14px 16px; border-bottom:1px solid var(--border); font-size:14px; }
+    .admin-table tr:hover { background:#FAFAFA; }
+    .table-scroll { overflow-x:auto; }
+
+    .status-badge { padding:4px 12px; border-radius:20px; font-size:12px; font-weight:700; display:inline-block; }
+    .status-Pending { background:#FFF3CD; color:#856404; }
+    .status-Confirmed { background:#D1ECF1; color:#0C5460; }
+    .status-Preparing { background:#E2D5F1; color:#5B2C8E; }
+    .status-Ready { background:#D4EDDA; color:#155724; }
+    .status-Delivered { background:#E8FBF5; color:#00866A; }
+    .status-Cancelled,.status-Rejected { background:#F8D7DA; color:#721C24; }
+
+    .action-btn { padding:6px 14px; border-radius:6px; border:none; font-size:12px; font-weight:600; cursor:pointer; font-family:inherit; margin:2px; }
+    .btn-confirm { background:#D1ECF1; color:#0C5460; }
+    .btn-prepare { background:#E2D5F1; color:#5B2C8E; }
+    .btn-ready { background:#D4EDDA; color:#155724; }
+    .btn-deliver { background:#CCE5FF; color:#004085; }
+    .btn-complete { background:#E8FBF5; color:#00866A; }
+    .btn-reject { background:#F8D7DA; color:#721C24; }
+    .btn-primary { background:var(--primary); color:#fff; }
+
+    /* Admin Pages */
+    .admin-page { display:none; }
+    .admin-page.active { display:block; }
+
+    /* Menu Management Form */
+    .form-row { display:grid; grid-template-columns:1fr 1fr; gap:16px; }
+    @media(max-width:600px) { .form-row { grid-template-columns:1fr; } }
+    .form-group { margin-bottom:16px; }
+    .form-group label { display:block; font-size:13px; font-weight:600; margin-bottom:6px; color:var(--text-light); }
+    .form-group input, .form-group textarea, .form-group select { width:100%; padding:12px 16px; border:2px solid var(--border); border-radius:var(--radius-sm); font-size:14px; font-family:inherit; outline:none; transition:0.2s; }
+    .form-group input:focus, .form-group textarea:focus, .form-group select:focus { border-color:var(--primary); }
+    .submit-btn { padding:12px 32px; background:var(--primary); color:#fff; border:none; border-radius:var(--radius-sm); font-size:15px; font-weight:600; cursor:pointer; font-family:inherit; }
+    .cancel-btn { padding:12px 32px; background:#fff; color:var(--text); border:2px solid var(--border); border-radius:var(--radius-sm); font-size:15px; font-weight:600; cursor:pointer; font-family:inherit; margin-left:10px; }
+    .toggle-btn { padding:6px 14px; border-radius:6px; border:none; font-size:12px; font-weight:600; cursor:pointer; }
+    .toggle-on { background:#D4EDDA; color:#155724; }
+    .toggle-off { background:#F8D7DA; color:#721C24; }
+
+    /* Order Detail Panel */
+    .order-detail-panel { background:#fff; border-radius:var(--radius); padding:24px; box-shadow:var(--shadow); }
+    .order-detail-panel h3 { margin-bottom:16px; }
+    .detail-row { display:flex; justify-content:space-between; padding:8px 0; font-size:14px; border-bottom:1px solid var(--border); }
+    .detail-row:last-child { border-bottom:none; }
+    .detail-label { color:var(--text-light); font-weight:500; }
+    .detail-items { margin:16px 0; }
+    .detail-item { padding:8px 0; display:flex; justify-content:space-between; border-bottom:1px solid var(--border); font-size:14px; }
+
+    /* Audio notification */
+    .notification-dot { display:inline-block; width:8px; height:8px; border-radius:50%; background:#E74C3C; animation:blink 1s infinite; margin-left:6px; }
+    @keyframes blink { 0%,100%{opacity:1;} 50%{opacity:0.3;} }
+  </style>
+</head>
+<body>
+
+  <div class="loader-overlay hidden" id="loader"><div class="spinner"></div></div>
+  <div class="toast-container" id="toastContainer"></div>
+
+  <!-- LOGIN -->
+  <div class="login-page" id="loginPage">
+    <div class="login-card">
+      <div style="font-size:48px;color:var(--primary);margin-bottom:16px;"><i class="fas fa-utensils"></i></div>
+      <h1>Admin Panel</h1>
+      <p>Enter password to access the dashboard</p>
+      <input type="password" id="adminPass" placeholder="Enter admin password" onkeydown="if(event.key==='Enter')doAdminLogin()">
+      <button onclick="doAdminLogin()">Login</button>
+      <p style="margin-top:16px;font-size:12px;color:var(--text-light);">Default: admin123</p>
+    </div>
+  </div>
+
+  <!-- ADMIN LAYOUT -->
+  <div class="admin-layout hidden" id="adminLayout">
+    <!-- Mobile Header -->
+    <div class="mobile-header">
+      <button onclick="toggleSidebar()"><i class="fas fa-bars"></i></button>
+      <span style="font-weight:700;">Admin Panel</span>
+      <span></span>
+    </div>
+    <div class="sidebar-overlay" id="sidebarOverlay" onclick="toggleSidebar()"></div>
+
+    <!-- Sidebar -->
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-logo"><i class="fas fa-utensils"></i> FoodOrder</div>
+      <nav class="sidebar-nav">
+        <button class="active" data-page="dashboard" onclick="showAdminPage('dashboard')"><i class="fas fa-chart-pie"></i> Dashboard</button>
+        <button data-page="orders" onclick="showAdminPage('orders')"><i class="fas fa-receipt"></i> Orders <span id="pendingDot"></span></button>
+        <button data-page="menu" onclick="showAdminPage('menu')"><i class="fas fa-hamburger"></i> Menu</button>
+        <button onclick="window.open(window.location.href.split('?')[0],'_blank')"><i class="fas fa-external-link-alt"></i> View Store</button>
+      </nav>
+      <div style="padding:20px;border-top:1px solid rgba(255,255,255,0.1);">
+        <button style="width:100%;padding:10px;background:rgba(255,255,255,0.1);border:none;color:#fff;border-radius:8px;cursor:pointer;font-family:inherit;" onclick="adminLogout()"><i class="fas fa-sign-out-alt"></i> Logout</button>
+      </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="main-content">
+      <!-- Dashboard -->
+      <div class="admin-page active" id="apage-dashboard">
+        <h2 style="margin-bottom:20px;">Dashboard</h2>
+        <div class="stats-grid" id="statsGrid"></div>
+        <div class="admin-card">
+          <div class="admin-card-header"><h3>Recent Orders</h3>
+            <button class="action-btn btn-primary" onclick="loadDashboard()"><i class="fas fa-sync-alt"></i> Refresh</button>
+          </div>
+          <div class="table-scroll" id="recentOrdersTable"></div>
+        </div>
+      </div>
+
+      <!-- Orders -->
+      <div class="admin-page" id="apage-orders">
+        <h2 style="margin-bottom:20px;">Order Management</h2>
+        <div class="admin-card">
+          <div class="admin-card-header">
+            <h3>All Orders</h3>
+            <div class="filter-group" id="orderFilters"></div>
+          </div>
+          <div class="table-scroll" id="ordersTable"></div>
+        </div>
+        <div id="orderDetailView" style="display:none;"></div>
+      </div>
+
+      <!-- Menu Management -->
+      <div class="admin-page" id="apage-menu">
+        <h2 style="margin-bottom:20px;">Menu Management</h2>
+        <div class="admin-card" id="menuFormCard" style="display:none;">
+          <div class="admin-card-header"><h3 id="menuFormTitle">Add Item</h3></div>
+          <div style="padding:20px;" id="menuForm"></div>
+        </div>
+        <div class="admin-card">
+          <div class="admin-card-header">
+            <h3>Menu Items</h3>
+            <button class="action-btn btn-primary" onclick="showMenuForm()"><i class="fas fa-plus"></i> Add Item</button>
+          </div>
+          <div class="table-scroll" id="menuTable"></div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+<script>
+// ===================== CONFIG =====================
+// Replace this with your actual Cloudflare Worker URL once deployed
+const API_BASE_URL = 'https://food-order-worker.your-username.workers.dev';
+
+
+// ===================== STATE =====================
+let adminOrders = [];
+let adminMenu = [];
+let editingItem = null;
+let autoRefresh = null;
+let currentOrderFilter = 'All';
+
+
+// ===================== API HELPER =====================
+const api = {
+  async request(method, endpoint, body = null) {
+    const options = {
+      method,
+      headers: body ? { 'Content-Type': 'application/json' } : {},
+      body: body ? JSON.stringify(body) : null
+    };
+    const response = await fetch(API_BASE_URL + endpoint, options);
+    if (!response.ok) {
+      const err = await response.json().catch(() => ({ message: response.statusText }));
+      throw new Error(err.message || `${method} request to ${endpoint} failed`);
+    }
+    // Return response for methods that might not have a body (DELETE, PUT)
+    if (response.status === 200) {
+       return response.json();
+    }
+    return { success: true };
+  },
+  get(endpoint) { return this.request('GET', endpoint); },
+  post(endpoint, body) { return this.request('POST', endpoint, body); },
+  put(endpoint, body) { return this.request('PUT', endpoint, body); },
+  delete(endpoint) { return this.request('DELETE', endpoint); },
+};
+
+
+// ===================== AUTH =====================
+function doAdminLogin() {
+  const password = document.getElementById('adminPass').value;
+  showLoader();
+  api.post('/admin/login', { password })
+    .then(data => {
+      if (data.success) {
+        sessionStorage.setItem('fo_admin_auth', 'true'); // Use session storage for admin
+        document.getElementById('loginPage').style.display = 'none';
+        document.getElementById('adminLayout').classList.remove('hidden');
+        loadDashboard();
+        loadAdminOrders();
+        loadAdminMenu();
+        startAutoRefresh();
+      }
+    })
+    .catch(err => toast(err.message, 'error'))
+    .finally(hideLoader);
+}
+
+function checkAdminLogin() {
+    if (sessionStorage.getItem('fo_admin_auth') === 'true') {
+        document.getElementById('loginPage').style.display = 'none';
+        document.getElementById('adminLayout').classList.remove('hidden');
+        loadDashboard();
+        loadAdminOrders();
+        loadAdminMenu();
+        startAutoRefresh();
+    }
+}
+
+function adminLogout() {
+  clearInterval(autoRefresh);
+  sessionStorage.removeItem('fo_admin_auth');
+  document.getElementById('loginPage').style.display = 'flex';
+  document.getElementById('adminLayout').classList.add('hidden');
+}
+
+// Initial check on page load
+window.onload = checkAdminLogin;
+
+
+// ===================== UI HELPERS =====================
+function showLoader() { document.getElementById('loader').classList.remove('hidden'); }
+function hideLoader() { document.getElementById('loader').classList.add('hidden'); }
+function toast(msg, type = 'info') {
+  const c = document.getElementById('toastContainer');
+  const t = document.createElement('div');
+  t.className = 'toast ' + type; t.textContent = msg; c.appendChild(t);
+  setTimeout(() => t.remove(), 3500);
+}
+function toggleSidebar() {
+  document.getElementById('sidebar').classList.toggle('open');
+  document.getElementById('sidebarOverlay').classList.toggle('open');
+}
+function showAdminPage(name) {
+  document.querySelectorAll('.admin-page').forEach(p => p.classList.remove('active'));
+  document.getElementById('apage-' + name).classList.add('active');
+  document.querySelectorAll('.sidebar-nav button[data-page]').forEach(b => b.classList.toggle('active', b.dataset.page === name));
+  if (name === 'orders') loadAdminOrders();
+  if (name === 'menu') loadAdminMenu();
+  if (name === 'dashboard') loadDashboard();
+  document.getElementById('sidebar').classList.remove('open');
+  document.getElementById('sidebarOverlay').classList.remove('open');
+}
+
+// ===================== AUTO REFRESH & NOTIFICATIONS =====================
+function startAutoRefresh() {
+    if (autoRefresh) clearInterval(autoRefresh);
+    let lastPendingCount = -1;
+    
+    const checkForNewOrders = () => {
+        api.get('/dashboard-stats').then(stats => {
+            if (stats.pendingOrders > 0) {
+                document.getElementById('pendingDot').innerHTML = '<span class="notification-dot"></span>';
+            } else {
+                document.getElementById('pendingDot').innerHTML = '';
+            }
+            if (lastPendingCount !== -1 && stats.pendingOrders > lastPendingCount) {
+                playNotificationSound();
+                toast('New order received!', 'info');
+                const activePage = document.querySelector('.admin-page.active');
+                if (activePage) {
+                    if (activePage.id === 'apage-dashboard') loadDashboard();
+                    if (activePage.id === 'apage-orders') loadAdminOrders(currentOrderFilter);
+                }
+            }
+            lastPendingCount = stats.pendingOrders;
+        }).catch(err => console.error("Auto-refresh failed:", err));
+    };
+
+    checkForNewOrders(); // Initial check
+    autoRefresh = setInterval(checkForNewOrders, 15000); // Poll every 15 seconds
+}
+
+
+// ===================== DASHBOARD =====================
+function loadDashboard() {
+  showLoader();
+  Promise.all([
+    api.get('/dashboard-stats'),
+    api.get('/orders')
+  ]).then(([stats, orders]) => {
+    document.getElementById('statsGrid').innerHTML = `
+      <div class="stat-card"><div class="stat-icon icon-orders"><i class="fas fa-receipt"></i></div><h3>${stats.todayOrders}</h3><p>Today's Orders</p></div>
+      <div class="stat-card"><div class="stat-icon icon-revenue"><i class="fas fa-dollar-sign"></i></div><h3>\$${stats.todayRevenue.toFixed(2)}</h3><p>Today's Revenue</p></div>
+      <div class="stat-card"><div class="stat-icon icon-pending"><i class="fas fa-clock"></i></div><h3>${stats.pendingOrders}</h3><p>Pending Orders</p></div>
+      <div class="stat-card"><div class="stat-icon icon-users"><i class="fas fa-users"></i></div><h3>${stats.totalUsers}</h3><p>Total Users</p></div>
+    `;
+    const recent = orders.slice(0, 10);
+    renderOrdersTable(recent, 'recentOrdersTable', true);
+  })
+  .catch(err => toast('Error loading dashboard: ' + err.message, 'error'))
+  .finally(hideLoader);
+}
+
+// ===================== ORDERS MANAGEMENT =====================
+function loadAdminOrders(filter = 'All') {
+  currentOrderFilter = filter;
+  showLoader();
+  api.get(`/orders?status=${filter}`)
+    .then(orders => {
+      adminOrders = orders;
+      const statuses = ['All', 'Pending', 'Confirmed', 'Preparing', 'Ready', 'Out for Delivery', 'Delivered', 'Cancelled', 'Rejected'];
+      document.getElementById('orderFilters').innerHTML = statuses.map(s =>
+        `<button class="filter-btn ${s === filter ? 'active' : ''}" onclick="loadAdminOrders('${s}')">${s}</button>`
+      ).join('');
+      renderOrdersTable(orders, 'ordersTable', false);
+    })
+    .catch(err => toast('Error loading orders: ' + err.message, 'error'))
+    .finally(hideLoader);
+}
+
+function renderOrdersTable(orders, containerId, isRecent) {
+  if (orders.length === 0) {
+    document.getElementById(containerId).innerHTML = '<p style="padding:40px;text-align:center;color:var(--text-light);">No orders found</p>';
+    return;
+  }
+  let html = `<table class="admin-table"><thead><tr><th>Order ID</th><th>Customer</th><th>Items</th><th>Total</th><th>Type</th><th>Status</th><th>Time</th>${isRecent ? '' : '<th>Actions</th>'}</tr></thead><tbody>`;
+  orders.forEach(o => {
+    const items = o.Items.map(i => i.quantity + 'x ' + i.name).join(', ');
+    const time = new Date(o.CreatedAt).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+    const truncItems = items.length > 40 ? items.substring(0, 40) + '...' : items;
+    html += `<tr>
+      <td><strong>${o.ID}</strong></td>
+      <td>${o.UserName}<br><small style="color:var(--text-light)">${o.UserPhone}</small></td>
+      <td title="${items}">${truncItems}</td>
+      <td><strong>\$${o.Total.toFixed(2)}</strong></td>
+      <td>${o.OrderType}</td>
+      <td><span class="status-badge status-${o.Status.replace(' ', '\\ ')}">${o.Status}</span></td>
+      <td><small>${time}</small></td>
+      ${!isRecent ? `<td>${getOrderActions(o)}<button class="action-btn" style="background:var(--bg);" onclick='viewOrderDetail("${o.ID}")'><i class="fas fa-eye"></i></button></td>` : ''}
+    </tr>`;
+  });
+  html += '</tbody></table>';
+  document.getElementById(containerId).innerHTML = html;
+}
+
+function getOrderActions(order) {
+  const s = order.Status;
+  let btns = '';
+  if (s === 'Pending') {
+    btns += `<button class="action-btn btn-confirm" onclick="changeStatus('${order.ID}','Confirmed')">Accept</button>`;
+    btns += `<button class="action-btn btn-reject" onclick="changeStatus('${order.ID}','Rejected')">Reject</button>`;
+  } else if (s === 'Confirmed') {
+    btns += `<button class="action-btn btn-prepare" onclick="changeStatus('${order.ID}','Preparing')">Preparing</button>`;
+  } else if (s === 'Preparing') {
+    btns += `<button class="action-btn btn-ready" onclick="changeStatus('${order.ID}','Ready')">Ready</button>`;
+  } else if (s === 'Ready') {
+    btns += order.OrderType === 'delivery' 
+        ? `<button class="action-btn btn-deliver" onclick="changeStatus('${order.ID}','Out for Delivery')">Deliver</button>`
+        : `<button class="action-btn btn-complete" onclick="changeStatus('${order.ID}','Delivered')">Complete</button>`;
+  } else if (s === 'Out for Delivery') {
+    btns += `<button class="action-btn btn-complete" onclick="changeStatus('${order.ID}','Delivered')">Delivered</button>`;
+  }
+  if (['Pending', 'Confirmed', 'Preparing'].includes(s)) {
+    btns += `<button class="action-btn btn-reject" onclick="changeStatus('${order.ID}','Cancelled')">Cancel</button>`;
+  }
+  return btns;
+}
+
+function changeStatus(orderId, status) {
+  showLoader();
+  api.put(`/orders/${orderId}/status?status=${status}`)
+    .then(r => {
+      if (r.success) {
+        toast(`Order ${status}`, 'success');
+        loadAdminOrders(currentOrderFilter);
+        document.getElementById('orderDetailView').style.display = 'none';
+      }
+    })
+    .catch(err => toast(err.message, 'error'))
+    .finally(hideLoader);
+}
+
+function viewOrderDetail(orderId) {
+  showLoader();
+  api.get(`/orders/${orderId}`)
+    .then(o => {
+      let html = `<div class="order-detail-panel" style="margin-top:20px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;">
+          <h3>Order #${o.ID}</h3>
+          <button class="action-btn" style="background:var(--bg);" onclick="document.getElementById('orderDetailView').style.display='none'"><i class="fas fa-times"></i> Close</button>
+        </div>
+        <div class="detail-row"><span class="detail-label">Customer</span><span>${o.UserName}</span></div>
+        <div class="detail-row"><span class="detail-label">Email</span><span>${o.UserEmail}</span></div>
+        <div class="detail-row"><span class="detail-label">Phone</span><span>${o.UserPhone}</span></div>
+        <div class="detail-row"><span class="detail-label">Order Type</span><span>${o.OrderType}</span></div>
+        ${o.Address ? `<div class="detail-row"><span class="detail-label">Address</span><span>${o.Address}</span></div>` : ''}
+        ${o.Notes ? `<div class="detail-row"><span class="detail-label">Notes</span><span>${o.Notes}</span></div>` : ''}
+        <div class="detail-row"><span class="detail-label">Status</span><span class="status-badge status-${o.Status.replace(' ', '\\ ')}">${o.Status}</span></div>
+        <h4 style="margin:16px 0 8px;">Items</h4><div class="detail-items">`;
+      o.Items.forEach(i => {
+        const customs = i.customizations && i.customizations.length ? ' (' + i.customizations.map(c => c.name).join(', ') + ')' : '';
+        html += `<div class="detail-item"><span>${i.quantity}x ${i.name}${customs}</span><span>\$${i.itemTotal.toFixed(2)}</span></div>`;
+      });
+      html += `</div>
+        <div class="detail-row"><span class="detail-label">Subtotal</span><span>\$${o.Subtotal.toFixed(2)}</span></div>
+        <div class="detail-row"><span class="detail-label">Delivery Fee</span><span>\$${o.DeliveryFee.toFixed(2)}</span></div>
+        <div class="detail-row"><span class="detail-label">Tax</span><span>\$${o.Tax.toFixed(2)}</span></div>
+        <div class="detail-row" style="font-weight:800;font-size:16px;"><span>Total</span><span>\$${o.Total.toFixed(2)}</span></div>
+        <div class="detail-row"><span class="detail-label">Placed</span><span>${new Date(o.CreatedAt).toLocaleString()}</span></div>
+        <div style="margin-top:16px;">${getOrderActions(o)}</div>
+      </div>`;
+      document.getElementById('orderDetailView').innerHTML = html;
+      document.getElementById('orderDetailView').style.display = 'block';
+      document.getElementById('orderDetailView').scrollIntoView({ behavior: 'smooth' });
+    })
+    .catch(err => toast('Error loading order: ' + err.message, 'error'))
+    .finally(hideLoader);
+}
+
+
+// ===================== MENU MANAGEMENT =====================
+function loadAdminMenu() {
+  showLoader();
+  api.get('/menu')
+    .then(items => {
+      adminMenu = items;
+      renderMenuTable();
+    })
+    .catch(err => toast('Error loading menu: ' + err.message, 'error'))
+    .finally(hideLoader);
+}
+
+function renderMenuTable() {
+  if (adminMenu.length === 0) {
+    document.getElementById('menuTable').innerHTML = '<p style="padding:40px;text-align:center;color:var(--text-light);">No menu items. Add one!</p>';
+    return;
+  }
+  let html = '<table class="admin-table"><thead><tr><th>Image</th><th>Name</th><th>Category</th><th>Price</th><th>Status</th><th>Actions</th></tr></thead><tbody>';
+  adminMenu.forEach(item => {
+    html += `<tr>
+      <td><img src="${item.ImageURL || 'https://placehold.co/50x50/ddd/999?text=N/A'}" style="width:50px;height:50px;border-radius:8px;object-fit:cover;" onerror="this.src='https://placehold.co/50x50/ddd/999?text=N/A'"></td>
+      <td><strong>${item.Name}</strong><br><small style="color:var(--text-light)">${(item.Description || '').substring(0, 50)}</small></td>
+      <td>${item.Category}</td>
+      <td><strong>\$${item.Price.toFixed(2)}</strong></td>
+      <td><button class="toggle-btn ${item.Available ? 'toggle-on' : 'toggle-off'}" onclick="toggleAvail('${item.ID}')">${item.Available ? 'Available' : 'Unavailable'}</button></td>
+      <td>
+        <button class="action-btn btn-confirm" onclick='editItem("${item.ID}")'><i class="fas fa-edit"></i></button>
+        <button class="action-btn btn-reject" onclick="deleteItem('${item.ID}','${item.Name}')"><i class="fas fa-trash"></i></button>
+      </td>
+    </tr>`;
+  });
+  html += '</tbody></table>';
+  document.getElementById('menuTable').innerHTML = html;
+}
+
+function toggleAvail(id) {
+  showLoader();
+  api.put(`/menu/${id}/availability`)
+    .then(r => { if (r.success) { toast('Updated!', 'success'); loadAdminMenu(); }})
+    .catch(err => toast(err.message, 'error'))
+    .finally(hideLoader);
+}
+
+function showMenuForm(item) {
+  editingItem = item || null;
+  document.getElementById('menuFormTitle').textContent = item ? 'Edit Item' : 'Add New Item';
+  const customs = item && item.Customizations ? item.Customizations.map(c => `${c.name}:${c.price}`).join(', ') : '';
+  document.getElementById('menuForm').innerHTML = `
+    <div class="form-row">
+      <div class="form-group"><label>Item Name *</label><input type="text" id="mfName" value="${item ? item.Name : ''}"></div>
+      <div class="form-group"><label>Category *</label><input type="text" id="mfCategory" value="${item ? item.Category : ''}" placeholder="e.g. Pizza, Burgers, Drinks"></div>
+    </div>
+    <div class="form-group"><label>Description</label><textarea id="mfDesc" rows="2">${item ? item.Description : ''}</textarea></div>
+    <div class="form-row">
+      <div class="form-group"><label>Price *</label><input type="number" id="mfPrice" step="0.01" value="${item ? item.Price : ''}"></div>
+      <div class="form-group"><label>Image URL</label><input type="text" id="mfImage" value="${item ? item.ImageURL : ''}" placeholder="https://..."></div>
+    </div>
+    <div class="form-group"><label>Customizations <small>(format: Name:Price, Name:Price)</small></label><input type="text" id="mfCustom" value="${customs}" placeholder="Extra Cheese:2.00, Bacon:1.50"></div>
+    <div style="margin-top:16px;">
+      <button class="submit-btn" onclick="saveMenuItem()">${item ? 'Update' : 'Add'} Item</button>
+      <button class="cancel-btn" onclick="hideMenuForm()">Cancel</button>
+    </div>
+  `;
+  document.getElementById('menuFormCard').style.display = 'block';
+  document.getElementById('menuFormCard').scrollIntoView({ behavior: 'smooth' });
+}
+
+function hideMenuForm() {
+  document.getElementById('menuFormCard').style.display = 'none';
+  editingItem = null;
+}
+
+function editItem(id) {
+  const item = adminMenu.find(i => i.ID === id);
+  if (item) showMenuForm(item);
+}
+
+function saveMenuItem() {
+  const name = document.getElementById('mfName').value.trim();
+  const category = document.getElementById('mfCategory').value.trim();
+  const price = parseFloat(document.getElementById('mfPrice').value);
+  if (!name || !category || isNaN(price)) { toast('Fill required fields', 'error'); return; }
+
+  const customStr = document.getElementById('mfCustom').value.trim();
+  const customs = customStr ? customStr.split(',').map(c => {
+    const p = c.trim().split(':');
+    return { name: p[0].trim(), price: parseFloat(p[1]) || 0 };
+  }) : [];
+
+  showLoader();
+  const itemData = {
+    Name: name, Category: category,
+    Description: document.getElementById('mfDesc').value.trim(),
+    Price: price, ImageURL: document.getElementById('mfImage').value.trim(),
+    Customizations: customs
+  };
+
+  let promise;
+  if (editingItem) {
+    itemData.Available = editingItem.Available;
+    promise = api.put(`/menu/${editingItem.ID}`, itemData);
+  } else {
+    promise = api.post('/menu', itemData);
+  }
+
+  promise.then(r => {
+    if (r.success) {
+      toast(`Item ${editingItem ? 'updated' : 'added'}!`, 'success');
+      hideMenuForm();
+      loadAdminMenu();
+    }
+  })
+  .catch(err => toast(err.message, 'error'))
+  .finally(hideLoader);
+}
+
+function deleteItem(id, name) {
+  if (!confirm(`Delete "${name}"? This cannot be undone.`)) return;
+  showLoader();
+  api.delete(`/menu/${id}`)
+    .then(r => { if (r.success) { toast('Item deleted', 'success'); loadAdminMenu(); }})
+    .catch(err => toast(err.message, 'error'))
+    .finally(hideLoader);
+}
+
+
+// ===================== MISC =====================
+function playNotificationSound() {
+  try {
+    const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    const oscillator = audioCtx.createOscillator();
+    const gainNode = audioCtx.createGain();
+    oscillator.connect(gainNode);
+    gainNode.connect(audioCtx.destination);
+    oscillator.frequency.value = 880;
+    oscillator.type = 'sine';
+    gainNode.gain.setValueAtTime(0.3, audioCtx.currentTime);
+    gainNode.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.5);
+    oscillator.start(audioCtx.currentTime);
+    oscillator.stop(audioCtx.currentTime + 0.5);
+  } catch (e) { /* Audio not supported, fail silently */ }
+}
+
+document.addEventListener('keydown', function(e) {
+  if (e.ctrlKey || e.metaKey) {
+    switch (e.key) {
+      case '1': e.preventDefault(); showAdminPage('dashboard'); break;
+      case '2': e.preventDefault(); showAdminPage('orders'); break;
+      case '3': e.preventDefault(); showAdminPage('menu'); break;
+    }
+  }
+  if (e.key === 'Escape') { hideMenuForm(); document.getElementById('orderDetailView').style.display = 'none'; }
+});
+
+window.onbeforeunload = () => { if (autoRefresh) clearInterval(autoRefresh); };
+window.onunload = () => { if (autoRefresh) clearInterval(autoRefresh); };
+
+document.getElementById('adminPass').addEventListener('keydown', (e) => { if (e.key === 'Enter') doAdminLogin(); });
+</script>
+</body>
+</html>

@@ -1,0 +1,866 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <style>
+    :root {
+      --primary: #FF6B35;
+      --primary-dark: #E55A2B;
+      --primary-light: #FFF0EB;
+      --secondary: #2D3436;
+      --accent: #00B894;
+      --accent-light: #E8FBF5;
+      --bg: #F8F9FA;
+      --card: #FFFFFF;
+      --text: #2D3436;
+      --text-light: #636E72;
+      --border: #E9ECEF;
+      --shadow: 0 2px 12px rgba(0,0,0,0.08);
+      --shadow-lg: 0 8px 30px rgba(0,0,0,0.12);
+      --radius: 14px;
+      --radius-sm: 8px;
+    }
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: 'Inter', sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; padding-bottom: 80px; }
+
+    /* ---- Loader ---- */
+    .loader-overlay { position: fixed; inset: 0; background: rgba(255,255,255,0.85); display: flex; align-items: center; justify-content: center; z-index: 9999; }
+    .loader-overlay.hidden { display: none; }
+    .spinner { width: 44px; height: 44px; border: 4px solid var(--border); border-top-color: var(--primary); border-radius: 50%; animation: spin 0.8s linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* ---- Toast ---- */
+    .toast-container { position: fixed; top: 20px; right: 20px; z-index: 10000; display: flex; flex-direction: column; gap: 8px; }
+    .toast { padding: 14px 20px; border-radius: var(--radius-sm); color: #fff; font-size: 14px; font-weight: 500; box-shadow: var(--shadow-lg); animation: slideIn 0.3s ease; min-width: 260px; }
+    .toast.success { background: var(--accent); }
+    .toast.error { background: #E74C3C; }
+    .toast.info { background: #3498DB; }
+    @keyframes slideIn { from { transform: translateX(100%); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+
+    /* ---- Header ---- */
+    .header { background: #fff; padding: 16px 20px; box-shadow: 0 1px 4px rgba(0,0,0,0.06); position: sticky; top: 0; z-index: 100; }
+    .header-inner { max-width: 1200px; margin: 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+    .logo { font-size: 22px; font-weight: 800; color: var(--primary); display: flex; align-items: center; gap: 8px; cursor: pointer; }
+    .logo i { font-size: 26px; }
+    .header-actions { display: flex; align-items: center; gap: 12px; }
+    .header-btn { background: none; border: none; font-size: 20px; color: var(--text-light); cursor: pointer; position: relative; padding: 8px; border-radius: 50%; transition: 0.2s; }
+    .header-btn:hover { background: var(--bg); color: var(--primary); }
+    .cart-badge { position: absolute; top: 2px; right: 2px; background: var(--primary); color: #fff; font-size: 10px; font-weight: 700; min-width: 18px; height: 18px; border-radius: 50%; display: flex; align-items: center; justify-content: center; }
+    .user-name-btn { background: var(--primary-light); color: var(--primary); border: none; padding: 8px 16px; border-radius: 20px; font-size: 13px; font-weight: 600; cursor: pointer; }
+
+    /* ---- Search Bar ---- */
+    .search-section { max-width: 1200px; margin: 20px auto 0; padding: 0 20px; }
+    .search-bar { display: flex; align-items: center; background: #fff; border-radius: 12px; padding: 6px; box-shadow: var(--shadow); border: 2px solid transparent; transition: 0.2s; }
+    .search-bar:focus-within { border-color: var(--primary); }
+    .search-bar i { padding: 10px 14px; color: var(--text-light); }
+    .search-bar input { flex: 1; border: none; outline: none; font-size: 15px; font-family: inherit; padding: 10px 0; }
+
+    /* ---- Categories ---- */
+    .categories-scroll { max-width: 1200px; margin: 16px auto 0; padding: 0 20px; overflow-x: auto; white-space: nowrap; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
+    .categories-scroll::-webkit-scrollbar { display: none; }
+    .cat-chip { display: inline-block; padding: 8px 20px; margin-right: 8px; border-radius: 25px; background: #fff; border: 2px solid var(--border); color: var(--text-light); font-size: 13px; font-weight: 600; cursor: pointer; transition: 0.2s; }
+    .cat-chip.active, .cat-chip:hover { background: var(--primary); color: #fff; border-color: var(--primary); }
+
+    /* ---- Menu Grid ---- */
+    .menu-section { max-width: 1200px; margin: 20px auto; padding: 0 20px; }
+    .menu-section h2 { font-size: 22px; margin-bottom: 16px; }
+    .menu-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 20px; }
+    .menu-card { background: #fff; border-radius: var(--radius); overflow: hidden; box-shadow: var(--shadow); transition: 0.3s; cursor: pointer; }
+    .menu-card:hover { transform: translateY(-4px); box-shadow: var(--shadow-lg); }
+    .menu-card img { width: 100%; height: 180px; object-fit: cover; }
+    .menu-card-body { padding: 16px; }
+    .menu-card-body h3 { font-size: 16px; font-weight: 700; margin-bottom: 4px; }
+    .menu-card-body .desc { font-size: 13px; color: var(--text-light); margin-bottom: 10px; line-height: 1.4; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+    .menu-card-footer { display: flex; align-items: center; justify-content: space-between; }
+    .item-price { font-size: 20px; font-weight: 800; color: var(--primary); }
+    .add-btn { background: var(--primary); color: #fff; border: none; width: 38px; height: 38px; border-radius: 50%; font-size: 18px; cursor: pointer; transition: 0.2s; display: flex; align-items: center; justify-content: center; }
+    .add-btn:hover { background: var(--primary-dark); transform: scale(1.1); }
+    .unavailable { opacity: 0.5; pointer-events: none; }
+    .unavailable::after { content: 'Unavailable'; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); background: rgba(0,0,0,0.7); color: #fff; padding: 8px 20px; border-radius: 8px; font-weight: 700; }
+    .menu-card { position: relative; }
+    .no-results { text-align: center; padding: 60px 20px; color: var(--text-light); }
+    .no-results i { font-size: 48px; margin-bottom: 16px; display: block; }
+
+    /* ---- Modal ---- */
+    .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 1000; display: flex; align-items: flex-end; justify-content: center; }
+    .modal-overlay.hidden { display: none; }
+    .modal { background: #fff; border-radius: 20px 20px 0 0; width: 100%; max-width: 500px; max-height: 90vh; overflow-y: auto; animation: slideUp 0.3s ease; }
+    @media(min-width:600px) { .modal { border-radius: 20px; margin-bottom: 20px; } }
+    @keyframes slideUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
+    .modal-header { padding: 20px; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--border); }
+    .modal-header h3 { font-size: 18px; }
+    .modal-close { background: var(--bg); border: none; width: 36px; height: 36px; border-radius: 50%; font-size: 18px; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+    .modal-body { padding: 20px; }
+    .modal-body img { width: 100%; height: 200px; object-fit: cover; border-radius: var(--radius-sm); margin-bottom: 16px; }
+
+    /* ---- Customization ---- */
+    .custom-option { display: flex; align-items: center; justify-content: space-between; padding: 12px 0; border-bottom: 1px solid var(--border); }
+    .custom-option label { display: flex; align-items: center; gap: 10px; cursor: pointer; font-size: 14px; font-weight: 500; }
+    .custom-option input[type="checkbox"] { width: 20px; height: 20px; accent-color: var(--primary); }
+    .custom-price { font-size: 13px; color: var(--primary); font-weight: 600; }
+
+    /* ---- Quantity Control ---- */
+    .qty-control { display: flex; align-items: center; gap: 16px; margin: 20px 0; justify-content: center; }
+    .qty-btn { width: 40px; height: 40px; border-radius: 50%; border: 2px solid var(--border); background: #fff; font-size: 18px; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: 0.2s; }
+    .qty-btn:hover { border-color: var(--primary); color: var(--primary); }
+    .qty-value { font-size: 20px; font-weight: 700; min-width: 30px; text-align: center; }
+    .modal-add-btn { width: 100%; padding: 16px; background: var(--primary); color: #fff; border: none; border-radius: 12px; font-size: 16px; font-weight: 700; cursor: pointer; transition: 0.2s; font-family: inherit; }
+    .modal-add-btn:hover { background: var(--primary-dark); }
+
+    /* ---- Bottom Nav ---- */
+    .bottom-nav { position: fixed; bottom: 0; left: 0; right: 0; background: #fff; box-shadow: 0 -2px 12px rgba(0,0,0,0.08); display: flex; z-index: 200; }
+    .nav-item { flex: 1; display: flex; flex-direction: column; align-items: center; padding: 10px 0; font-size: 10px; font-weight: 600; color: var(--text-light); cursor: pointer; transition: 0.2s; border: none; background: none; gap: 4px; }
+    .nav-item i { font-size: 20px; }
+    .nav-item.active, .nav-item:hover { color: var(--primary); }
+
+    /* ---- Pages (show/hide) ---- */
+    .page { display: none; }
+    .page.active { display: block; }
+
+    /* ---- Cart Page ---- */
+    .cart-container { max-width: 600px; margin: 20px auto; padding: 0 20px; }
+    .cart-item { background: #fff; border-radius: var(--radius-sm); padding: 16px; margin-bottom: 12px; box-shadow: var(--shadow); display: flex; gap: 14px; align-items: flex-start; }
+    .cart-item img { width: 70px; height: 70px; border-radius: 10px; object-fit: cover; }
+    .cart-item-info { flex: 1; }
+    .cart-item-info h4 { font-size: 15px; margin-bottom: 3px; }
+    .cart-item-customs { font-size: 12px; color: var(--text-light); margin-bottom: 6px; }
+    .cart-item-bottom { display: flex; align-items: center; justify-content: space-between; }
+    .cart-qty { display: flex; align-items: center; gap: 10px; }
+    .cart-qty button { width: 28px; height: 28px; border-radius: 50%; border: 1px solid var(--border); background: #fff; cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 14px; }
+    .cart-item-price { font-weight: 700; color: var(--primary); font-size: 16px; }
+    .cart-remove { background: none; border: none; color: #E74C3C; font-size: 16px; cursor: pointer; padding: 4px; }
+    .cart-summary { background: #fff; border-radius: var(--radius); padding: 20px; box-shadow: var(--shadow); margin-top: 16px; }
+    .summary-row { display: flex; justify-content: space-between; padding: 8px 0; font-size: 14px; }
+    .summary-row.total { font-size: 18px; font-weight: 800; border-top: 2px solid var(--border); padding-top: 14px; margin-top: 8px; }
+    .checkout-btn { width: 100%; padding: 16px; background: var(--primary); color: #fff; border: none; border-radius: 12px; font-size: 16px; font-weight: 700; cursor: pointer; margin-top: 16px; font-family: inherit; transition: 0.2s; }
+    .checkout-btn:hover { background: var(--primary-dark); }
+    .checkout-btn:disabled { background: #ccc; cursor: not-allowed; }
+    .empty-state { text-align: center; padding: 60px 20px; color: var(--text-light); }
+    .empty-state i { font-size: 64px; margin-bottom: 16px; display: block; color: var(--border); }
+    .empty-state p { margin-bottom: 20px; }
+    .link-btn { background: none; border: none; color: var(--primary); font-weight: 600; cursor: pointer; font-size: 15px; text-decoration: underline; font-family: inherit; }
+
+    /* ---- Checkout Page ---- */
+    .checkout-container { max-width: 600px; margin: 20px auto; padding: 0 20px; }
+    .form-group { margin-bottom: 16px; }
+    .form-group label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 6px; color: var(--text-light); }
+    .form-group input, .form-group textarea, .form-group select { width: 100%; padding: 12px 16px; border: 2px solid var(--border); border-radius: var(--radius-sm); font-size: 15px; font-family: inherit; transition: 0.2s; outline: none; }
+    .form-group input:focus, .form-group textarea:focus, .form-group select:focus { border-color: var(--primary); }
+    .form-group textarea { resize: vertical; min-height: 80px; }
+    .order-type-group { display: flex; gap: 10px; margin-bottom: 20px; }
+    .order-type-btn { flex: 1; padding: 14px; border: 2px solid var(--border); border-radius: var(--radius-sm); background: #fff; cursor: pointer; text-align: center; font-weight: 600; font-size: 13px; transition: 0.2s; font-family: inherit; }
+    .order-type-btn.active { border-color: var(--primary); background: var(--primary-light); color: var(--primary); }
+    .order-type-btn i { display: block; font-size: 22px; margin-bottom: 6px; }
+    .section-title { font-size: 18px; font-weight: 700; margin: 24px 0 16px; padding-bottom: 8px; border-bottom: 2px solid var(--border); }
+
+    /* ---- Orders Page ---- */
+    .orders-container { max-width: 600px; margin: 20px auto; padding: 0 20px; }
+    .order-card { background: #fff; border-radius: var(--radius); padding: 18px; margin-bottom: 14px; box-shadow: var(--shadow); }
+    .order-card-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+    .order-id { font-weight: 700; font-size: 15px; }
+    .order-status { padding: 4px 12px; border-radius: 20px; font-size: 12px; font-weight: 700; }
+    .status-Pending { background: #FFF3CD; color: #856404; }
+    .status-Confirmed { background: #D1ECF1; color: #0C5460; }
+    .status-Preparing { background: #E2D5F1; color: #5B2C8E; }
+    .status-Ready { background: #D4EDDA; color: #155724; }
+    .status-Out\ for\ Delivery { background: #CCE5FF; color: #004085; }
+    .status-Delivered { background: var(--accent-light); color: #00866A; }
+    .status-Cancelled { background: #F8D7DA; color: #721C24; }
+    .status-Rejected { background: #F8D7DA; color: #721C24; }
+    .order-items-list { font-size: 13px; color: var(--text-light); margin-bottom: 10px; line-height: 1.6; }
+    .order-total { font-size: 16px; font-weight: 700; color: var(--primary); }
+    .order-date { font-size: 12px; color: var(--text-light); }
+    .order-card-footer { display: flex; justify-content: space-between; align-items: center; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--border); }
+
+    /* ---- Profile/Auth ---- */
+    .auth-container { max-width: 440px; margin: 40px auto; padding: 0 20px; }
+    .auth-card { background: #fff; border-radius: var(--radius); padding: 32px 24px; box-shadow: var(--shadow); }
+    .auth-card h2 { text-align: center; margin-bottom: 24px; }
+    .auth-toggle { text-align: center; margin-top: 20px; font-size: 14px; color: var(--text-light); }
+    .auth-toggle a { color: var(--primary); font-weight: 600; cursor: pointer; text-decoration: none; }
+    .profile-container { max-width: 600px; margin: 20px auto; padding: 0 20px; }
+    .profile-card { background: #fff; border-radius: var(--radius); padding: 24px; box-shadow: var(--shadow); margin-bottom: 16px; }
+    .profile-header { display: flex; align-items: center; gap: 16px; margin-bottom: 20px; }
+    .profile-avatar { width: 60px; height: 60px; border-radius: 50%; background: var(--primary-light); display: flex; align-items: center; justify-content: center; font-size: 24px; color: var(--primary); }
+    .profile-name { font-size: 20px; font-weight: 700; }
+    .profile-email { font-size: 13px; color: var(--text-light); }
+    .logout-btn { width: 100%; padding: 14px; background: #fff; border: 2px solid #E74C3C; color: #E74C3C; border-radius: var(--radius-sm); font-size: 15px; font-weight: 600; cursor: pointer; font-family: inherit; transition: 0.2s; }
+    .logout-btn:hover { background: #E74C3C; color: #fff; }
+    .submit-btn { width: 100%; padding: 14px; background: var(--primary); color: #fff; border: none; border-radius: var(--radius-sm); font-size: 15px; font-weight: 600; cursor: pointer; font-family: inherit; transition: 0.2s; }
+    .submit-btn:hover { background: var(--primary-dark); }
+
+    /* ---- Track Order ---- */
+    .track-steps { padding: 20px 0; }
+    .track-step { display: flex; gap: 16px; padding-bottom: 24px; position: relative; }
+    .track-step::before { content: ''; position: absolute; left: 17px; top: 36px; bottom: 0; width: 2px; background: var(--border); }
+    .track-step:last-child::before { display: none; }
+    .track-dot { width: 36px; height: 36px; border-radius: 50%; background: var(--border); display: flex; align-items: center; justify-content: center; color: #fff; font-size: 14px; flex-shrink: 0; z-index: 1; }
+    .track-step.done .track-dot { background: var(--accent); }
+    .track-step.current .track-dot { background: var(--primary); animation: pulse 1.5s infinite; }
+    @keyframes pulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(255,107,53,0.4); } 50% { box-shadow: 0 0 0 10px rgba(255,107,53,0); } }
+    .track-info h4 { font-size: 15px; margin-bottom: 2px; }
+    .track-info p { font-size: 12px; color: var(--text-light); }
+
+    /* ---- Responsive ---- */
+    @media (max-width: 480px) {
+      .menu-grid { grid-template-columns: 1fr; }
+      .header-inner { padding: 0; }
+      .logo { font-size: 18px; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- LOADER -->
+  <div class="loader-overlay hidden" id="loader"><div class="spinner"></div></div>
+
+  <!-- TOAST -->
+  <div class="toast-container" id="toastContainer"></div>
+
+  <!-- HEADER -->
+  <header class="header">
+    <div class="header-inner">
+      <div class="logo" onclick="showPage('menu')"><i class="fas fa-utensils"></i> FoodOrder</div>
+      <div class="header-actions">
+        <button class="header-btn" onclick="showPage('cart')"><i class="fas fa-shopping-cart"></i><span class="cart-badge" id="cartBadge">0</span></button>
+        <span id="headerUser"></span>
+      </div>
+    </div>
+  </header>
+
+  <!-- ============ MENU PAGE ============ -->
+  <div class="page active" id="page-menu">
+    <div class="search-section">
+      <div class="search-bar"><i class="fas fa-search"></i><input type="text" id="searchInput" placeholder="Search for food..." oninput="filterMenu()"></div>
+    </div>
+    <div class="categories-scroll" id="categoriesBar"></div>
+    <div class="menu-section"><h2 id="menuTitle">All Items</h2><div class="menu-grid" id="menuGrid"></div></div>
+  </div>
+
+  <!-- ============ CART PAGE ============ -->
+  <div class="page" id="page-cart">
+    <div class="cart-container" id="cartContent"></div>
+  </div>
+
+  <!-- ============ CHECKOUT PAGE ============ -->
+  <div class="page" id="page-checkout">
+    <div class="checkout-container">
+      <h2 style="margin-bottom:4px;">Checkout</h2>
+      <p style="color:var(--text-light);margin-bottom:16px;font-size:14px;">Complete your order</p>
+      <div class="section-title">Order Type</div>
+      <div class="order-type-group">
+        <button class="order-type-btn active" data-type="delivery" onclick="setOrderType('delivery',this)"><i class="fas fa-motorcycle"></i>Delivery</button>
+        <button class="order-type-btn" data-type="takeaway" onclick="setOrderType('takeaway',this)"><i class="fas fa-shopping-bag"></i>Takeaway</button>
+        <button class="order-type-btn" data-type="pickup" onclick="setOrderType('pickup',this)"><i class="fas fa-store"></i>Pickup</button>
+      </div>
+      <div id="deliveryAddressGroup">
+        <div class="form-group"><label>Delivery Address</label><textarea id="checkoutAddress" placeholder="Enter your full delivery address"></textarea></div>
+      </div>
+      <div class="section-title">Contact Info</div>
+      <div class="form-group"><label>Full Name</label><input type="text" id="checkoutName" placeholder="John Doe"></div>
+      <div class="form-group"><label>Email</label><input type="email" id="checkoutEmail" placeholder="john@email.com"></div>
+      <div class="form-group"><label>Phone</label><input type="tel" id="checkoutPhone" placeholder="+1 234 567 890"></div>
+      <div class="form-group"><label>Special Instructions</label><textarea id="checkoutNotes" placeholder="Any allergies or notes..."></textarea></div>
+      <div class="cart-summary" id="checkoutSummary"></div>
+      <button class="checkout-btn" onclick="submitOrder()" style="margin-top:16px;">
+        <i class="fas fa-lock"></i> Place Order
+      </button>
+    </div>
+  </div>
+
+  <!-- ============ ORDERS PAGE ============ -->
+  <div class="page" id="page-orders">
+    <div class="orders-container">
+      <h2 style="margin-bottom:16px;">My Orders</h2>
+      <div id="ordersContent"></div>
+    </div>
+  </div>
+
+  <!-- ============ PROFILE / AUTH PAGE ============ -->
+  <div class="page" id="page-profile">
+    <div id="profileContent"></div>
+  </div>
+
+  <!-- ============ ORDER TRACKING MODAL ============ -->
+  <div class="modal-overlay hidden" id="trackModal">
+    <div class="modal">
+      <div class="modal-header"><h3>Order Tracking</h3><button class="modal-close" onclick="closeModal('trackModal')"><i class="fas fa-times"></i></button></div>
+      <div class="modal-body" id="trackContent"></div>
+    </div>
+  </div>
+
+  <!-- ============ ITEM DETAIL MODAL ============ -->
+  <div class="modal-overlay hidden" id="itemModal">
+    <div class="modal">
+      <div class="modal-header"><h3 id="modalItemName"></h3><button class="modal-close" onclick="closeModal('itemModal')"><i class="fas fa-times"></i></button></div>
+      <div class="modal-body" id="modalItemBody"></div>
+    </div>
+  </div>
+
+  <!-- BOTTOM NAV -->
+  <nav class="bottom-nav">
+    <button class="nav-item active" data-page="menu" onclick="showPage('menu')"><i class="fas fa-home"></i>Menu</button>
+    <button class="nav-item" data-page="cart" onclick="showPage('cart')"><i class="fas fa-shopping-cart"></i>Cart</button>
+    <button class="nav-item" data-page="orders" onclick="showPage('orders')"><i class="fas fa-receipt"></i>Orders</button>
+    <button class="nav-item" data-page="profile" onclick="showPage('profile')"><i class="fas fa-user"></i>Profile</button>
+  </nav>
+
+<script>
+// ===================== CONFIG =====================
+// Replace this with your actual Cloudflare Worker URL once deployed
+const API_BASE_URL = 'https://food-order-worker.your-username.workers.dev';
+
+
+// ===================== STATE =====================
+let menuItems = [];
+let cart = JSON.parse(localStorage.getItem('fo_cart') || '[]');
+let currentUser = JSON.parse(localStorage.getItem('fo_user') || 'null');
+let selectedCategory = 'All';
+let currentOrderType = 'delivery';
+let modalQty = 1;
+let modalCustomizations = [];
+
+
+// ===================== API HELPER =====================
+// A simple wrapper for fetch to handle JSON and errors
+const api = {
+  async get(endpoint) {
+    const response = await fetch(API_BASE_URL + endpoint);
+    if (!response.ok) {
+      const err = await response.json().catch(() => ({ message: response.statusText }));
+      throw new Error(err.message || 'API request failed');
+    }
+    return response.json();
+  },
+  async post(endpoint, body) {
+    const response = await fetch(API_BASE_URL + endpoint, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    });
+    if (!response.ok) {
+      const err = await response.json().catch(() => ({ message: response.statusText }));
+      throw new Error(err.message || 'API request failed');
+    }
+    return response.json();
+  }
+};
+
+
+// ===================== INIT =====================
+window.onload = function() {
+  updateCartBadge();
+  updateHeaderUser();
+  loadMenu();
+};
+
+// ===================== UI HELPERS =====================
+function showLoader() { document.getElementById('loader').classList.remove('hidden'); }
+function hideLoader() { document.getElementById('loader').classList.add('hidden'); }
+
+function toast(msg, type = 'info') {
+  const c = document.getElementById('toastContainer');
+  const t = document.createElement('div');
+  t.className = 'toast ' + type;
+  t.textContent = msg;
+  c.appendChild(t);
+  setTimeout(() => t.remove(), 3500);
+}
+
+function showPage(name) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.getElementById('page-' + name).classList.add('active');
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.toggle('active', n.dataset.page === name));
+  if (name === 'cart') renderCart();
+  if (name === 'orders') loadOrders();
+  if (name === 'profile') renderProfile();
+  if (name === 'checkout') prefillCheckout();
+  window.scrollTo(0, 0);
+}
+
+function closeModal(id) { document.getElementById(id).classList.add('hidden'); }
+
+// ===================== MENU =====================
+function loadMenu() {
+  showLoader();
+  api.get('/menu')
+    .then(items => {
+      menuItems = items;
+      renderCategories();
+      renderMenu();
+    })
+    .catch(err => {
+      toast('Failed to load menu: ' + err.message, 'error');
+    })
+    .finally(hideLoader);
+}
+
+function renderCategories() {
+  const cats = ['All', ...new Set(menuItems.map(i => i.Category))];
+  document.getElementById('categoriesBar').innerHTML = cats.map(c =>
+    `<span class="cat-chip ${c === selectedCategory ? 'active' : ''}" onclick="selectCategory('${c}')">${c}</span>`
+  ).join('');
+}
+
+function selectCategory(cat) {
+  selectedCategory = cat;
+  renderCategories();
+  renderMenu();
+}
+
+function filterMenu() {
+  renderMenu();
+}
+
+function renderMenu() {
+  const q = document.getElementById('searchInput').value.toLowerCase();
+  let items = menuItems;
+  if (selectedCategory !== 'All') items = items.filter(i => i.Category === selectedCategory);
+  if (q) items = items.filter(i => i.Name.toLowerCase().includes(q) || i.Description.toLowerCase().includes(q) || i.Category.toLowerCase().includes(q));
+
+  document.getElementById('menuTitle').textContent = selectedCategory === 'All' ? 'All Items' : selectedCategory;
+
+  if (items.length === 0) {
+    document.getElementById('menuGrid').innerHTML = '<div class="no-results"><i class="fas fa-search"></i><p>No items found</p></div>';
+    return;
+  }
+
+  document.getElementById('menuGrid').innerHTML = items.map(item => `
+    <div class="menu-card ${item.Available ? '' : 'unavailable'}" onclick="openItemModal('${item.ID}')">
+      <img src="${item.ImageURL || 'https://placehold.co/400x280/ddd/999?text=No+Image'}" alt="${item.Name}" loading="lazy" onerror="this.src='https://placehold.co/400x280/ddd/999?text=No+Image'">
+      <div class="menu-card-body">
+        <h3>${item.Name}</h3>
+        <p class="desc">${item.Description}</p>
+        <div class="menu-card-footer">
+          <span class="item-price">\$${item.Price.toFixed(2)}</span>
+          <button class="add-btn" onclick="event.stopPropagation(); quickAdd('${item.ID}')"><i class="fas fa-plus"></i></button>
+        </div>
+      </div>
+    </div>
+  `).join('');
+}
+
+// ===================== ITEM MODAL =====================
+function openItemModal(id) {
+  const item = menuItems.find(i => i.ID === id);
+  if (!item || !item.Available) return;
+  modalQty = 1;
+  modalCustomizations = [];
+
+  document.getElementById('modalItemName').textContent = item.Name;
+  let html = `<img src="${item.ImageURL || 'https://placehold.co/400x280/ddd/999?text=No+Image'}" onerror="this.src='https://placehold.co/400x280/ddd/999?text=No+Image'">`;
+  html += `<p style="color:var(--text-light);font-size:14px;margin-bottom:16px;">${item.Description}</p>`;
+  html += `<div style="font-size:24px;font-weight:800;color:var(--primary);margin-bottom:16px;">\$${item.Price.toFixed(2)}</div>`;
+
+  if (item.Customizations && item.Customizations.length > 0) {
+    html += '<h4 style="margin-bottom:10px;">Customize</h4>';
+    item.Customizations.forEach((c, idx) => {
+      html += `<div class="custom-option">
+        <label><input type="checkbox" data-name="${c.name}" data-price="${c.price}" onchange="toggleCustom(this)"> ${c.name}</label>
+        <span class="custom-price">+\$${c.price.toFixed(2)}</span>
+      </div>`;
+    });
+  }
+
+  html += `<div class="qty-control">
+    <button class="qty-btn" onclick="changeModalQty(-1)"><i class="fas fa-minus"></i></button>
+    <span class="qty-value" id="modalQty">1</span>
+    <button class="qty-btn" onclick="changeModalQty(1)"><i class="fas fa-plus"></i></button>
+  </div>`;
+
+  html += `<button class="modal-add-btn" onclick="addFromModal('${item.ID}')">
+    <i class="fas fa-cart-plus"></i> Add to Cart — <span id="modalTotal">\$${item.Price.toFixed(2)}</span>
+  </button>`;
+
+  document.getElementById('modalItemBody').innerHTML = html;
+  document.getElementById('itemModal').classList.remove('hidden');
+  updateModalTotal(item);
+}
+
+function toggleCustom(cb) {
+  const name = cb.dataset.name, price = parseFloat(cb.dataset.price);
+  if (cb.checked) { modalCustomizations.push({ name, price }); }
+  else { modalCustomizations = modalCustomizations.filter(c => c.name !== name); }
+  const item = menuItems.find(i => i.Name === document.getElementById('modalItemName').textContent);
+  if (item) updateModalTotal(item);
+}
+
+function changeModalQty(d) {
+  modalQty = Math.max(1, modalQty + d);
+  document.getElementById('modalQty').textContent = modalQty;
+  const item = menuItems.find(i => i.Name === document.getElementById('modalItemName').textContent);
+  if (item) updateModalTotal(item);
+}
+
+function updateModalTotal(item) {
+  const customTotal = modalCustomizations.reduce((s, c) => s + c.price, 0);
+  const total = (item.Price + customTotal) * modalQty;
+  const el = document.getElementById('modalTotal');
+  if (el) el.textContent = '$' + total.toFixed(2);
+}
+
+function addFromModal(id) {
+  const item = menuItems.find(i => i.ID === id);
+  if (!item) return;
+  const cartItem = {
+    id: item.ID,
+    name: item.Name,
+    price: item.Price,
+    image: item.ImageURL,
+    quantity: modalQty,
+    customizations: [...modalCustomizations],
+    cartId: Date.now() + '_' + Math.random().toString(36).substr(2, 5)
+  };
+  cart.push(cartItem);
+  saveCart();
+  closeModal('itemModal');
+  toast(item.Name + ' added to cart!', 'success');
+}
+
+function quickAdd(id) {
+  const item = menuItems.find(i => i.ID === id);
+  if (!item) return;
+  cart.push({
+    id: item.ID, name: item.Name, price: item.Price, image: item.ImageURL,
+    quantity: 1, customizations: [],
+    cartId: Date.now() + '_' + Math.random().toString(36).substr(2, 5)
+  });
+  saveCart();
+  toast(item.Name + ' added!', 'success');
+}
+
+// ===================== CART =====================
+function saveCart() {
+  localStorage.setItem('fo_cart', JSON.stringify(cart));
+  updateCartBadge();
+}
+
+function updateCartBadge() {
+  const total = cart.reduce((s, i) => s + i.quantity, 0);
+  document.getElementById('cartBadge').textContent = total;
+  document.getElementById('cartBadge').style.display = total > 0 ? 'flex' : 'none';
+}
+
+function getItemTotal(item) {
+  const customTotal = item.customizations.reduce((s, c) => s + c.price, 0);
+  return (item.price + customTotal) * item.quantity;
+}
+
+function getSubtotal() { return cart.reduce((s, i) => s + getItemTotal(i), 0); }
+
+function renderCart() {
+  const container = document.getElementById('cartContent');
+  if (cart.length === 0) {
+    container.innerHTML = '<div class="empty-state"><i class="fas fa-shopping-cart"></i><h3>Your cart is empty</h3><p>Browse our menu and add items!</p><button class="link-btn" onclick="showPage(\'menu\')">Browse Menu</button></div>';
+    return;
+  }
+
+  let html = '<h2 style="margin-bottom:16px;">Your Cart</h2>';
+  cart.forEach((item, idx) => {
+    const customs = item.customizations.map(c => c.name).join(', ');
+    html += `<div class="cart-item">
+      <img src="${item.image || 'https://placehold.co/70x70/ddd/999?text=Food'}" onerror="this.src='https://placehold.co/70x70/ddd/999?text=Food'">
+      <div class="cart-item-info">
+        <h4>${item.name}</h4>
+        ${customs ? '<div class="cart-item-customs">+ ' + customs + '</div>' : ''}
+        <div class="cart-item-bottom">
+          <div class="cart-qty">
+            <button onclick="changeCartQty('${item.cartId}', -1)">−</button>
+            <span>${item.quantity}</span>
+            <button onclick="changeCartQty('${item.cartId}', 1)">+</button>
+          </div>
+          <span class="cart-item-price">\$${getItemTotal(item).toFixed(2)}</span>
+        </div>
+      </div>
+      <button class="cart-remove" onclick="removeFromCart('${item.cartId}')"><i class="fas fa-trash"></i></button>
+    </div>`;
+  });
+
+  const subtotal = getSubtotal();
+  html += `<div class="cart-summary">
+    <div class="summary-row"><span>Subtotal</span><span>\$${subtotal.toFixed(2)}</span></div>
+    <div class="summary-row"><span>Delivery & taxes calculated at checkout</span></div>
+  </div>`;
+  html += `<button class="checkout-btn" onclick="showPage('checkout')"><i class="fas fa-arrow-right"></i> Proceed to Checkout</button>`;
+
+  container.innerHTML = html;
+}
+
+function changeCartQty(cartId, d) {
+  const item = cart.find(i => i.cartId === cartId);
+  if (!item) return;
+  item.quantity = Math.max(1, item.quantity + d);
+  saveCart(); renderCart();
+}
+
+function removeFromCart(cartId) {
+  cart = cart.filter(i => i.cartId !== cartId);
+  saveCart(); renderCart();
+}
+
+// ===================== CHECKOUT =====================
+function setOrderType(type, btn) {
+  currentOrderType = type;
+  document.querySelectorAll('.order-type-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById('deliveryAddressGroup').style.display = type === 'delivery' ? 'block' : 'none';
+  updateCheckoutSummary();
+}
+
+function prefillCheckout() {
+  if (currentUser) {
+    document.getElementById('checkoutName').value = currentUser.Name || '';
+    document.getElementById('checkoutEmail').value = currentUser.Email || '';
+    document.getElementById('checkoutPhone').value = currentUser.Phone || '';
+    document.getElementById('checkoutAddress').value = currentUser.Address || '';
+  }
+  updateCheckoutSummary();
+}
+
+function updateCheckoutSummary() {
+  // In a real app, we'd fetch these settings from the API
+  const deliveryFee = currentOrderType === 'delivery' ? 3.99 : 0;
+  const taxRate = 0.08;
+  
+  const subtotal = getSubtotal();
+  const tax = subtotal * taxRate;
+  const total = subtotal + deliveryFee + tax;
+  document.getElementById('checkoutSummary').innerHTML = `
+    <h4 style="margin-bottom:12px;">Order Summary</h4>
+    ${cart.map(i => `<div class="summary-row"><span>${i.quantity}x ${i.name}</span><span>\$${getItemTotal(i).toFixed(2)}</span></div>`).join('')}
+    <div class="summary-row"><span>Subtotal</span><span>\$${subtotal.toFixed(2)}</span></div>
+    ${deliveryFee > 0 ? `<div class="summary-row"><span>Delivery Fee</span><span>\$${deliveryFee.toFixed(2)}</span></div>` : ''}
+    <div class="summary-row"><span>Tax (${(taxRate*100).toFixed(0)}%)</span><span>\$${tax.toFixed(2)}</span></div>
+    <div class="summary-row total"><span>Total</span><span>\$${total.toFixed(2)}</span></div>
+  `;
+}
+
+function submitOrder() {
+  if (cart.length === 0) { toast('Cart is empty!', 'error'); return; }
+  const name = document.getElementById('checkoutName').value.trim();
+  const email = document.getElementById('checkoutEmail').value.trim();
+  const phone = document.getElementById('checkoutPhone').value.trim();
+  const address = document.getElementById('checkoutAddress').value.trim();
+  const notes = document.getElementById('checkoutNotes').value.trim();
+
+  if (!name || !email || !phone) { toast('Please fill in all contact fields', 'error'); return; }
+  if (currentOrderType === 'delivery' && !address) { toast('Please enter a delivery address', 'error'); return; }
+
+  showLoader();
+  const orderData = {
+    userId: currentUser ? currentUser.ID : 'guest',
+    userName: name, userEmail: email, userPhone: phone,
+    items: cart.map(i => ({ name: i.name, quantity: i.quantity, price: i.price, customizations: i.customizations, itemTotal: getItemTotal(i) })),
+    subtotal: getSubtotal(),
+    orderType: currentOrderType,
+    address: address, notes: notes
+  };
+
+  api.post('/orders', orderData)
+    .then(result => {
+      if (result.success) {
+        cart = []; saveCart();
+        toast('Order placed! ID: ' + result.orderId, 'success');
+        showPage('orders');
+      } else {
+        toast('Order failed: ' + (result.message || 'Unknown error'), 'error');
+      }
+    })
+    .catch(err => {
+      toast('Order failed: ' + err.message, 'error');
+    })
+    .finally(hideLoader);
+}
+
+// ===================== ORDERS =====================
+function loadOrders() {
+  if (!currentUser) {
+    document.getElementById('ordersContent').innerHTML = '<div class="empty-state"><i class="fas fa-lock"></i><h3>Login to view orders</h3><p>Sign in to track your orders</p><button class="link-btn" onclick="showPage(\'profile\')">Sign In</button></div>';
+    return;
+  }
+  showLoader();
+  api.get(`/orders/user/${currentUser.ID}`)
+    .then(orders => {
+      if (orders.length === 0) {
+        document.getElementById('ordersContent').innerHTML = '<div class="empty-state"><i class="fas fa-receipt"></i><h3>No orders yet</h3><p>Place your first order!</p><button class="link-btn" onclick="showPage(\'menu\')">Browse Menu</button></div>';
+        return;
+      }
+      document.getElementById('ordersContent').innerHTML = orders.map(o => {
+        const itemsList = o.Items.map(i => i.quantity + 'x ' + i.name).join(', ');
+        const date = new Date(o.CreatedAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+        return `<div class="order-card">
+          <div class="order-card-header">
+            <span class="order-id">#${o.ID}</span>
+            <span class="order-status status-${o.Status}">${o.Status}</span>
+          </div>
+          <div class="order-items-list">${itemsList}</div>
+          <div class="order-card-footer">
+            <span class="order-date">${date}</span>
+            <span class="order-total">\$${o.Total.toFixed(2)}</span>
+          </div>
+          ${['Pending','Confirmed','Preparing','Ready','Out for Delivery'].includes(o.Status) ? `<button class="link-btn" style="margin-top:10px;" onclick="trackOrder('${o.ID}')"><i class="fas fa-map-marker-alt"></i> Track Order</button>` : ''}
+        </div>`;
+      }).join('');
+    })
+    .catch(err => {
+      toast('Failed to load orders: ' + err.message, 'error');
+    })
+    .finally(hideLoader);
+}
+
+function trackOrder(orderId) {
+  showLoader();
+  api.get(`/orders/${orderId}`)
+    .then(order => {
+      if (!order) { toast('Order not found', 'error'); return; }
+      const steps = ['Pending', 'Confirmed', 'Preparing', 'Ready', order.OrderType === 'delivery' ? 'Out for Delivery' : 'Pickup', 'Delivered'];
+      const icons = ['fa-clock', 'fa-check', 'fa-fire-burner', 'fa-box', 'fa-motorcycle', 'fa-circle-check'];
+      const descriptions = ['Your order has been placed','Restaurant confirmed your order','Your food is being prepared','Your order is ready','On the way to you','Order completed'];
+      const currentIdx = steps.indexOf(order.Status);
+
+      let html = `<h4 style="margin-bottom:4px;">Order #${order.ID}</h4><p style="font-size:13px;color:var(--text-light);margin-bottom:16px;">${order.OrderType.charAt(0).toUpperCase() + order.OrderType.slice(1)} · \$${order.Total.toFixed(2)}</p>`;
+      html += '<div class="track-steps">';
+      steps.forEach((s, i) => {
+        const cls = i < currentIdx ? 'done' : i === currentIdx ? 'current' : '';
+        html += `<div class="track-step ${cls}">
+          <div class="track-dot"><i class="fas ${icons[i]}"></i></div>
+          <div class="track-info"><h4>${s}</h4><p>${descriptions[i]}</p></div>
+        </div>`;
+      });
+      html += '</div>';
+      document.getElementById('trackContent').innerHTML = html;
+      document.getElementById('trackModal').classList.remove('hidden');
+    })
+    .catch(err => {
+      toast('Failed to track order: ' + err.message, 'error');
+    })
+    .finally(hideLoader);
+}
+
+// ===================== AUTH & PROFILE =====================
+function updateHeaderUser() {
+  const el = document.getElementById('headerUser');
+  if (currentUser) {
+    el.innerHTML = `<button class="user-name-btn" onclick="showPage('profile')"><i class="fas fa-user"></i> ${currentUser.Name.split(' ')[0]}</button>`;
+  } else {
+    el.innerHTML = `<button class="user-name-btn" onclick="showPage('profile')">Sign In</button>`;
+  }
+}
+
+function renderProfile() {
+  const container = document.getElementById('profileContent');
+  if (!currentUser) {
+    container.innerHTML = renderAuthForm('login');
+    return;
+  }
+  // The profile update form is not fully implemented in this version
+  // as it requires PUT requests which we haven't added to the helper.
+  container.innerHTML = `
+    <div class="profile-container">
+      <div class="profile-card">
+        <div class="profile-header">
+          <div class="profile-avatar"><i class="fas fa-user"></i></div>
+          <div><div class="profile-name">${currentUser.Name}</div><div class="profile-email">${currentUser.Email}</div></div>
+        </div>
+        <p style="text-align:center; color:var(--text-light); padding:16px;">Profile editing is not yet implemented in this version.</p>
+      </div>
+      <button class="logout-btn" onclick="logout()"><i class="fas fa-sign-out-alt"></i> Logout</button>
+    </div>`;
+}
+
+function renderAuthForm(mode) {
+  if (mode === 'login') {
+    return `<div class="auth-container"><div class="auth-card">
+      <h2><i class="fas fa-utensils" style="color:var(--primary)"></i><br>Welcome Back</h2>
+      <div class="form-group"><label>Email</label><input type="email" id="authEmail" placeholder="your@email.com"></div>
+      <div class="form-group"><label>Password</label><input type="password" id="authPass" placeholder="••••••••"></div>
+      <button class="submit-btn" onclick="doLogin()">Sign In</button>
+      <div class="auth-toggle">Don't have an account? <a onclick="document.getElementById('profileContent').innerHTML=renderAuthForm('register')">Sign Up</a></div>
+    </div></div>`;
+  }
+  return `<div class="auth-container"><div class="auth-card">
+    <h2><i class="fas fa-utensils" style="color:var(--primary)"></i><br>Create Account</h2>
+    <div class="form-group"><label>Full Name</label><input type="text" id="regName" placeholder="John Doe"></div>
+    <div class="form-group"><label>Email</label><input type="email" id="regEmail" placeholder="your@email.com"></div>
+    <div class="form-group"><label>Phone</label><input type="tel" id="regPhone" placeholder="+1 234 567 890"></div>
+    <div class="form-group"><label>Address</label><input type="text" id="regAddress" placeholder="123 Main St"></div>
+    <div class="form-group"><label>Password</label><input type="password" id="regPass" placeholder="Min 6 characters"></div>
+    <button class="submit-btn" onclick="doRegister()">Create Account</button>
+    <div class="auth-toggle">Already have an account? <a onclick="document.getElementById('profileContent').innerHTML=renderAuthForm('login')">Sign In</a></div>
+  </div></div>`;
+}
+
+function doLogin() {
+  const email = document.getElementById('authEmail').value.trim();
+  const pass = document.getElementById('authPass').value;
+  if (!email || !pass) { toast('Please fill in all fields', 'error'); return; }
+  showLoader();
+  
+  api.post('/login', { email, password: pass })
+    .then(r => {
+      if (r.success) {
+        currentUser = r.user;
+        localStorage.setItem('fo_user', JSON.stringify(currentUser));
+        updateHeaderUser();
+        renderProfile();
+        toast('Welcome back, ' + currentUser.Name + '!', 'success');
+      } else {
+         toast(r.message || 'Login failed', 'error');
+      }
+    })
+    .catch(err => {
+      toast(err.message, 'error');
+    })
+    .finally(hideLoader);
+}
+
+function doRegister() {
+  const name = document.getElementById('regName').value.trim();
+  const email = document.getElementById('regEmail').value.trim();
+  const phone = document.getElementById('regPhone').value.trim();
+  const address = document.getElementById('regAddress').value.trim();
+  const pass = document.getElementById('regPass').value;
+  if (!name || !email || !pass) { toast('Please fill required fields', 'error'); return; }
+  if (pass.length < 6) { toast('Password must be at least 6 characters', 'error'); return; }
+  showLoader();
+
+  const registrationData = { name, email, phone, address, password: pass };
+
+  api.post('/register', registrationData)
+    .then(r => {
+      if (r.success) {
+        currentUser = r.user;
+        localStorage.setItem('fo_user', JSON.stringify(currentUser));
+        updateHeaderUser();
+        renderProfile();
+        toast('Account created!', 'success');
+      } else {
+        toast(r.message || 'Registration failed', 'error');
+      }
+    })
+    .catch(err => {
+      toast(err.message, 'error');
+    })
+    .finally(hideLoader);
+}
+
+// The 'saveProfile' function is not implemented in this version as it requires a PUT request.
+function saveProfile() {
+    toast('Profile updating is not yet implemented.', 'info');
+}
+
+function logout() {
+  currentUser = null;
+  localStorage.removeItem('fo_user');
+  updateHeaderUser();
+  renderProfile();
+  toast('Logged out', 'info');
+}
+</script>
+</body>
+</html>
+</body>
+</html>
