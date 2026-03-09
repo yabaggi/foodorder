@@ -9,3 +9,6 @@ compatibility_date = "2024-03-06"
 binding = "DB"
 database_name = "food-order-db"
 database_id = "8f7e91be-20de-47af-9df8-887054e04ef2" # <-- PASTE DATABASE ID HERE
+
+[assets]
+directory = "./public"
