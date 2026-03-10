@@ -204,6 +204,18 @@
     .track-info h4 { font-size: 15px; margin-bottom: 2px; }
     .track-info p { font-size: 12px; color: var(--text-light); }
 
+    /* ---- Language Toggle ---- */
+    .lang-toggle { background: var(--primary-light); color: var(--primary); border: none; padding: 8px 12px; border-radius: 20px; font-size: 13px; font-weight: 700; cursor: pointer; display: flex; align-items: center; gap: 6px; }
+    
+    /* RTL Support */
+    [dir="rtl"] { text-align: right; }
+    [dir="rtl"] .header-actions { flex-direction: row-reverse; }
+    [dir="rtl"] .logo { flex-direction: row-reverse; }
+    [dir="rtl"] .search-bar { flex-direction: row-reverse; }
+    [dir="rtl"] .cart-badge { right: auto; left: 2px; }
+    [dir="rtl"] .toast-container { right: auto; left: 20px; }
+    [dir="rtl"] .modal-close { margin-left: 0; margin-right: auto; }
+
     /* ---- Responsive ---- */
     @media (max-width: 480px) {
       .menu-grid { grid-template-columns: 1fr; }
@@ -212,7 +224,7 @@
     }
   </style>
 </head>
-<body>
+<body id="body">
 
   <!-- LOADER -->
   <div class="loader-overlay hidden" id="loader"><div class="spinner"></div></div>
@@ -223,8 +235,9 @@
   <!-- HEADER -->
   <header class="header">
     <div class="header-inner">
-      <div class="logo" onclick="showPage('menu')"><i class="fas fa-utensils"></i> FoodOrder</div>
+      <div class="logo" onclick="showPage('menu')"><i class="fas fa-utensils"></i> <span id="txt-logo">FoodOrder</span></div>
       <div class="header-actions">
+        <button class="lang-toggle" onclick="toggleLang()"><i class="fas fa-globe"></i> <span id="langBtn">العربية</span></button>
         <button class="header-btn" onclick="showPage('cart')"><i class="fas fa-shopping-cart"></i><span class="cart-badge" id="cartBadge">0</span></button>
         <span id="headerUser"></span>
       </div>
@@ -322,6 +335,157 @@ let selectedCategory = 'All';
 let currentOrderType = 'delivery';
 let modalQty = 1;
 let modalCustomizations = [];
+let currentLang = localStorage.getItem('fo_lang') || 'en';
+
+const i18n = {
+  en: {
+    logo: 'FoodOrder',
+    searchPlaceholder: 'Search for food...',
+    all: 'All',
+    allItems: 'All Items',
+    noResults: 'No items found',
+    addToCart: 'Add to Cart',
+    cart: 'Cart',
+    orders: 'Orders',
+    profile: 'Profile',
+    menu: 'Menu',
+    yourCart: 'Your Cart',
+    emptyCart: 'Your cart is empty',
+    browseMenu: 'Browse Menu',
+    subtotal: 'Subtotal',
+    calcCheckout: 'Delivery & taxes calculated at checkout',
+    proceedCheckout: 'Proceed to Checkout',
+    checkout: 'Checkout',
+    completeOrder: 'Complete your order',
+    orderType: 'Order Type',
+    delivery: 'Delivery',
+    takeaway: 'Takeaway',
+    pickup: 'Pickup',
+    deliveryAddress: 'Delivery Address',
+    addressPlaceholder: 'Enter your full delivery address',
+    contactInfo: 'Contact Info',
+    fullName: 'Full Name',
+    email: 'Email',
+    phone: 'Phone',
+    specialNotes: 'Special Instructions',
+    notesPlaceholder: 'Any allergies or notes...',
+    placeOrder: 'Place Order',
+    myOrders: 'My Orders',
+    noOrders: 'No orders yet',
+    trackOrder: 'Track Order',
+    loginToView: 'Login to view orders',
+    signIn: 'Sign In',
+    welcomeBack: 'Welcome Back',
+    createAccount: 'Create Account',
+    password: 'Password',
+    signUp: 'Sign Up',
+    noAccount: "Don't have an account?",
+    hasAccount: "Already have an account?",
+    logout: 'Logout',
+    profileEditNot: 'Profile editing is not yet implemented.',
+    orderSummary: 'Order Summary',
+    tax: 'Tax',
+    total: 'Total',
+    orderPlaced: 'Order placed!',
+    orderTracking: 'Order Tracking',
+    unavailable: 'Unavailable',
+    customize: 'Customize',
+    langBtn: 'العربية'
+  },
+  ar: {
+    logo: 'طلب طعام',
+    searchPlaceholder: 'ابحث عن طعام...',
+    all: 'الكل',
+    allItems: 'جميع الأصناف',
+    noResults: 'لم يتم العثور على نتائج',
+    addToCart: 'أضف إلى السلة',
+    cart: 'السلة',
+    orders: 'الطلبات',
+    profile: 'الحساب',
+    menu: 'المنيو',
+    yourCart: 'سلتك',
+    emptyCart: 'سلتك فارغة',
+    browseMenu: 'تصفح المنيو',
+    subtotal: 'المجموع الفرعي',
+    calcCheckout: 'التوصيل والضرائب يتم حسابها عند الدفع',
+    proceedCheckout: 'المتابعة للدفع',
+    checkout: 'الدفع',
+    completeOrder: 'أكمل طلبك',
+    orderType: 'نوع الطلب',
+    delivery: 'توصيل',
+    takeaway: 'تيك أوي',
+    pickup: 'استلام',
+    deliveryAddress: 'عنوان التوصيل',
+    addressPlaceholder: 'أدخل عنوان التوصيل بالتفصيل',
+    contactInfo: 'معلومات التواصل',
+    fullName: 'الاسم الكامل',
+    email: 'البريد الإلكتروني',
+    phone: 'رقم الهاتف',
+    specialNotes: 'تعليمات خاصة',
+    notesPlaceholder: 'أي ملاحظات أو حساسية تجاه الطعام...',
+    placeOrder: 'إتمام الطلب',
+    myOrders: 'طلباتي',
+    noOrders: 'لا توجد طلبات بعد',
+    trackOrder: 'تتبع الطلب',
+    loginToView: 'سجل دخول لعرض طلباتك',
+    signIn: 'تسجيل دخول',
+    welcomeBack: 'مرحباً بعودتك',
+    createAccount: 'إنشاء حساب',
+    password: 'كلمة المرور',
+    signUp: 'إنشاء حساب',
+    noAccount: 'ليس لديك حساب؟',
+    hasAccount: 'لديك حساب بالفعل؟',
+    logout: 'تسجيل خروج',
+    profileEditNot: 'تعديل الملف الشخصي غير متاح حالياً.',
+    orderSummary: 'ملخص الطلب',
+    tax: 'الضريبة',
+    total: 'المجموع',
+    orderPlaced: 'تم تقديم الطلب!',
+    orderTracking: 'تتبع الطلب',
+    unavailable: 'غير متوفر',
+    customize: 'تخصيص',
+    langBtn: 'English'
+  }
+};
+
+function t(obj, field) {
+  if (!obj) return '';
+  if (currentLang === 'ar') {
+    return obj[field + '_ar'] || obj[field] || '';
+  }
+  return obj[field] || '';
+}
+
+function getUI(key) {
+  return i18n[currentLang][key] || key;
+}
+
+function toggleLang() {
+  currentLang = currentLang === 'en' ? 'ar' : 'en';
+  localStorage.setItem('fo_lang', currentLang);
+  applyLang();
+}
+
+function applyLang() {
+  const isRtl = currentLang === 'ar';
+  document.getElementById('body').dir = isRtl ? 'rtl' : 'ltr';
+  document.getElementById('langBtn').textContent = getUI('langBtn');
+  document.getElementById('txt-logo').textContent = getUI('logo');
+  document.getElementById('searchInput').placeholder = getUI('searchPlaceholder');
+  
+  // Update nav items
+  document.querySelectorAll('.nav-item').forEach(item => {
+    const page = item.dataset.page;
+    item.innerHTML = `<i class="fas fa-${page==='menu'?'home':page==='cart'?'shopping-cart':page==='orders'?'receipt':'user'}"></i>${getUI(page)}`;
+  });
+
+  renderCategories();
+  renderMenu();
+  updateHeaderUser();
+  
+  const activePage = document.querySelector('.page.active').id.replace('page-', '');
+  showPage(activePage);
+}
 
 
 // ===================== API HELPER =====================
@@ -352,6 +516,7 @@ const api = {
 
 // ===================== INIT =====================
 window.onload = function() {
+  applyLang();
   updateCartBadge();
   updateHeaderUser();
   loadMenu();
@@ -374,10 +539,14 @@ function showPage(name) {
   document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
   document.getElementById('page-' + name).classList.add('active');
   document.querySelectorAll('.nav-item').forEach(n => n.classList.toggle('active', n.dataset.page === name));
+  
+  if (name === 'menu') {
+    document.getElementById('searchInput').placeholder = getUI('searchPlaceholder');
+  }
   if (name === 'cart') renderCart();
   if (name === 'orders') loadOrders();
   if (name === 'profile') renderProfile();
-  if (name === 'checkout') prefillCheckout();
+  if (name === 'checkout') renderCheckout();
   window.scrollTo(0, 0);
 }
 
@@ -400,9 +569,15 @@ function loadMenu() {
 
 function renderCategories() {
   const cats = ['All', ...new Set(menuItems.map(i => i.Category))];
-  document.getElementById('categoriesBar').innerHTML = cats.map(c =>
-    `<span class="cat-chip ${c === selectedCategory ? 'active' : ''}" onclick="selectCategory('${c}')">${c}</span>`
-  ).join('');
+  document.getElementById('categoriesBar').innerHTML = cats.map(c => {
+    let displayName = c;
+    if (c === 'All') displayName = getUI('all');
+    else {
+      const itemWithCat = menuItems.find(i => i.Category === c);
+      displayName = t(itemWithCat, 'Category');
+    }
+    return `<span class="cat-chip ${c === selectedCategory ? 'active' : ''}" onclick="selectCategory('${c}')">${displayName}</span>`;
+  }).join('');
 }
 
 function selectCategory(cat) {
@@ -419,26 +594,37 @@ function renderMenu() {
   const q = document.getElementById('searchInput').value.toLowerCase();
   let items = menuItems;
   if (selectedCategory !== 'All') items = items.filter(i => i.Category === selectedCategory);
-  if (q) items = items.filter(i => i.Name.toLowerCase().includes(q) || i.Description.toLowerCase().includes(q) || i.Category.toLowerCase().includes(q));
+  if (q) items = items.filter(i => 
+    i.Name.toLowerCase().includes(q) || 
+    (i.Name_ar && i.Name_ar.includes(q)) ||
+    i.Description.toLowerCase().includes(q) || 
+    (i.Description_ar && i.Description_ar.includes(q))
+  );
 
-  document.getElementById('menuTitle').textContent = selectedCategory === 'All' ? 'All Items' : selectedCategory;
+  let title = selectedCategory === 'All' ? getUI('allItems') : selectedCategory;
+  if (selectedCategory !== 'All') {
+    const itemWithCat = menuItems.find(i => i.Category === selectedCategory);
+    title = t(itemWithCat, 'Category');
+  }
+  document.getElementById('menuTitle').textContent = title;
 
   if (items.length === 0) {
-    document.getElementById('menuGrid').innerHTML = '<div class="no-results"><i class="fas fa-search"></i><p>No items found</p></div>';
+    document.getElementById('menuGrid').innerHTML = `<div class="no-results"><i class="fas fa-search"></i><p>${getUI('noResults')}</p></div>`;
     return;
   }
 
   document.getElementById('menuGrid').innerHTML = items.map(item => `
     <div class="menu-card ${item.Available ? '' : 'unavailable'}" onclick="openItemModal('${item.ID}')">
-      <img src="${item.ImageURL || 'https://placehold.co/400x280/ddd/999?text=No+Image'}" alt="${item.Name}" loading="lazy" onerror="this.src='https://placehold.co/400x280/ddd/999?text=No+Image'">
+      <img src="${t(item, 'ImageURL') || 'https://placehold.co/400x280/ddd/999?text=No+Image'}" alt="${t(item, 'Name')}" loading="lazy" onerror="this.src='https://placehold.co/400x280/ddd/999?text=No+Image'">
       <div class="menu-card-body">
-        <h3>${item.Name}</h3>
-        <p class="desc">${item.Description}</p>
+        <h3>${t(item, 'Name')}</h3>
+        <p class="desc">${t(item, 'Description')}</p>
         <div class="menu-card-footer">
           <span class="item-price">\$${item.Price.toFixed(2)}</span>
           <button class="add-btn" onclick="event.stopPropagation(); quickAdd('${item.ID}')"><i class="fas fa-plus"></i></button>
         </div>
       </div>
+      ${item.Available ? '' : `<div class="unavailable-label" style="position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); background: rgba(0,0,0,0.7); color: #fff; padding: 8px 20px; border-radius: 8px; font-weight: 700;">${getUI('unavailable')}</div>`}
     </div>
   `).join('');
 }
@@ -450,17 +636,17 @@ function openItemModal(id) {
   modalQty = 1;
   modalCustomizations = [];
 
-  document.getElementById('modalItemName').textContent = item.Name;
-  let html = `<img src="${item.ImageURL || 'https://placehold.co/400x280/ddd/999?text=No+Image'}" onerror="this.src='https://placehold.co/400x280/ddd/999?text=No+Image'">`;
-  html += `<p style="color:var(--text-light);font-size:14px;margin-bottom:16px;">${item.Description}</p>`;
+  document.getElementById('modalItemName').textContent = t(item, 'Name');
+  let html = `<img src="${t(item, 'ImageURL') || 'https://placehold.co/400x280/ddd/999?text=No+Image'}" onerror="this.src='https://placehold.co/400x280/ddd/999?text=No+Image'">`;
+  html += `<p style="color:var(--text-light);font-size:14px;margin-bottom:16px;">${t(item, 'Description')}</p>`;
   html += `<div style="font-size:24px;font-weight:800;color:var(--primary);margin-bottom:16px;">\$${item.Price.toFixed(2)}</div>`;
 
   if (item.Customizations && item.Customizations.length > 0) {
-    html += '<h4 style="margin-bottom:10px;">Customize</h4>';
+    html += `<h4 style="margin-bottom:10px;">${getUI('customize')}</h4>`;
     item.Customizations.forEach((c, idx) => {
       html += `<div class="custom-option">
         <label><input type="checkbox" data-name="${c.name}" data-price="${c.price}" onchange="toggleCustom(this)"> ${c.name}</label>
-        <span class="custom-price">+\$${c.price.toFixed(2)}</span>
+        <span class="custom-price">+\$${parseFloat(c.price).toFixed(2)}</span>
       </div>`;
     });
   }
@@ -472,7 +658,7 @@ function openItemModal(id) {
   </div>`;
 
   html += `<button class="modal-add-btn" onclick="addFromModal('${item.ID}')">
-    <i class="fas fa-cart-plus"></i> Add to Cart — <span id="modalTotal">\$${item.Price.toFixed(2)}</span>
+    <i class="fas fa-cart-plus"></i> ${getUI('addToCart')} — <span id="modalTotal">\$${item.Price.toFixed(2)}</span>
   </button>`;
 
   document.getElementById('modalItemBody').innerHTML = html;
@@ -484,14 +670,14 @@ function toggleCustom(cb) {
   const name = cb.dataset.name, price = parseFloat(cb.dataset.price);
   if (cb.checked) { modalCustomizations.push({ name, price }); }
   else { modalCustomizations = modalCustomizations.filter(c => c.name !== name); }
-  const item = menuItems.find(i => i.Name === document.getElementById('modalItemName').textContent);
+  const item = menuItems.find(i => t(i, 'Name') === document.getElementById('modalItemName').textContent);
   if (item) updateModalTotal(item);
 }
 
 function changeModalQty(d) {
   modalQty = Math.max(1, modalQty + d);
   document.getElementById('modalQty').textContent = modalQty;
-  const item = menuItems.find(i => i.Name === document.getElementById('modalItemName').textContent);
+  const item = menuItems.find(i => t(i, 'Name') === document.getElementById('modalItemName').textContent);
   if (item) updateModalTotal(item);
 }
 
@@ -508,8 +694,10 @@ function addFromModal(id) {
   const cartItem = {
     id: item.ID,
     name: item.Name,
+    name_ar: item.Name_ar,
     price: item.Price,
     image: item.ImageURL,
+    image_ar: item.ImageURL_ar,
     quantity: modalQty,
     customizations: [...modalCustomizations],
     cartId: Date.now() + '_' + Math.random().toString(36).substr(2, 5)
@@ -517,19 +705,20 @@ function addFromModal(id) {
   cart.push(cartItem);
   saveCart();
   closeModal('itemModal');
-  toast(item.Name + ' added to cart!', 'success');
+  toast(t(item, 'Name') + ' ' + (currentLang === 'ar' ? 'تمت إضافته للسلة!' : 'added to cart!'), 'success');
 }
 
 function quickAdd(id) {
   const item = menuItems.find(i => i.ID === id);
   if (!item) return;
   cart.push({
-    id: item.ID, name: item.Name, price: item.Price, image: item.ImageURL,
+    id: item.ID, name: item.Name, name_ar: item.Name_ar, price: item.Price, 
+    image: item.ImageURL, image_ar: item.ImageURL_ar,
     quantity: 1, customizations: [],
     cartId: Date.now() + '_' + Math.random().toString(36).substr(2, 5)
   });
   saveCart();
-  toast(item.Name + ' added!', 'success');
+  toast(t(item, 'Name') + ' ' + (currentLang === 'ar' ? 'تمت إضافته!' : 'added!'), 'success');
 }
 
 // ===================== CART =====================
@@ -554,17 +743,17 @@ function getSubtotal() { return cart.reduce((s, i) => s + getItemTotal(i), 0); }
 function renderCart() {
   const container = document.getElementById('cartContent');
   if (cart.length === 0) {
-    container.innerHTML = '<div class="empty-state"><i class="fas fa-shopping-cart"></i><h3>Your cart is empty</h3><p>Browse our menu and add items!</p><button class="link-btn" onclick="showPage(\'menu\')">Browse Menu</button></div>';
+    container.innerHTML = `<div class="empty-state"><i class="fas fa-shopping-cart"></i><h3>${getUI('emptyCart')}</h3><p>${getUI('noResults')}</p><button class="link-btn" onclick="showPage('menu')">${getUI('browseMenu')}</button></div>`;
     return;
   }
 
-  let html = '<h2 style="margin-bottom:16px;">Your Cart</h2>';
+  let html = `<h2 style="margin-bottom:16px;">${getUI('yourCart')}</h2>`;
   cart.forEach((item, idx) => {
     const customs = item.customizations.map(c => c.name).join(', ');
     html += `<div class="cart-item">
-      <img src="${item.image || 'https://placehold.co/70x70/ddd/999?text=Food'}" onerror="this.src='https://placehold.co/70x70/ddd/999?text=Food'">
+      <img src="${t(item, 'image') || 'https://placehold.co/70x70/ddd/999?text=Food'}" onerror="this.src='https://placehold.co/70x70/ddd/999?text=Food'">
       <div class="cart-item-info">
-        <h4>${item.name}</h4>
+        <h4>${t(item, 'name')}</h4>
         ${customs ? '<div class="cart-item-customs">+ ' + customs + '</div>' : ''}
         <div class="cart-item-bottom">
           <div class="cart-qty">
@@ -581,10 +770,10 @@ function renderCart() {
 
   const subtotal = getSubtotal();
   html += `<div class="cart-summary">
-    <div class="summary-row"><span>Subtotal</span><span>\$${subtotal.toFixed(2)}</span></div>
-    <div class="summary-row"><span>Delivery & taxes calculated at checkout</span></div>
+    <div class="summary-row"><span>${getUI('subtotal')}</span><span>\$${subtotal.toFixed(2)}</span></div>
+    <div class="summary-row"><span>${getUI('calcCheckout')}</span></div>
   </div>`;
-  html += `<button class="checkout-btn" onclick="showPage('checkout')"><i class="fas fa-arrow-right"></i> Proceed to Checkout</button>`;
+  html += `<button class="checkout-btn" onclick="showPage('checkout')"><i class="fas fa-arrow-${currentLang==='ar'?'left':'right'}"></i> ${getUI('proceedCheckout')}</button>`;
 
   container.innerHTML = html;
 }
@@ -610,18 +799,46 @@ function setOrderType(type, btn) {
   updateCheckoutSummary();
 }
 
+function renderCheckout() {
+  const container = document.getElementById('page-checkout');
+  container.innerHTML = `
+    <div class="checkout-container">
+      <h2 style="margin-bottom:4px;">${getUI('checkout')}</h2>
+      <p style="color:var(--text-light);margin-bottom:16px;font-size:14px;">${getUI('completeOrder')}</p>
+      <div class="section-title">${getUI('orderType')}</div>
+      <div class="order-type-group">
+        <button class="order-type-btn active" data-type="delivery" onclick="setOrderType('delivery',this)"><i class="fas fa-motorcycle"></i>${getUI('delivery')}</button>
+        <button class="order-type-btn" data-type="takeaway" onclick="setOrderType('takeaway',this)"><i class="fas fa-shopping-bag"></i>${getUI('takeaway')}</button>
+        <button class="order-type-btn" data-type="pickup" onclick="setOrderType('pickup',this)"><i class="fas fa-store"></i>${getUI('pickup')}</button>
+      </div>
+      <div id="deliveryAddressGroup">
+        <div class="form-group"><label>${getUI('deliveryAddress')}</label><textarea id="checkoutAddress" placeholder="${getUI('addressPlaceholder')}"></textarea></div>
+      </div>
+      <div class="section-title">${getUI('contactInfo')}</div>
+      <div class="form-group"><label>${getUI('fullName')}</label><input type="text" id="checkoutName" placeholder="John Doe"></div>
+      <div class="form-group"><label>${getUI('email')}</label><input type="email" id="checkoutEmail" placeholder="john@email.com"></div>
+      <div class="form-group"><label>${getUI('phone')}</label><input type="tel" id="checkoutPhone" placeholder="+1 234 567 890"></div>
+      <div class="form-group"><label>${getUI('specialNotes')}</label><textarea id="checkoutNotes" placeholder="${getUI('notesPlaceholder')}"></textarea></div>
+      <div class="cart-summary" id="checkoutSummary"></div>
+      <button class="checkout-btn" onclick="submitOrder()" style="margin-top:16px;">
+        <i class="fas fa-lock"></i> ${getUI('placeOrder')}
+      </button>
+    </div>
+  `;
+  prefillCheckout();
+}
+
 function prefillCheckout() {
   if (currentUser) {
-    document.getElementById('checkoutName').value = currentUser.Name || '';
+    document.getElementById('checkoutName').value = t(currentUser, 'Name') || '';
     document.getElementById('checkoutEmail').value = currentUser.Email || '';
     document.getElementById('checkoutPhone').value = currentUser.Phone || '';
-    document.getElementById('checkoutAddress').value = currentUser.Address || '';
+    document.getElementById('checkoutAddress').value = t(currentUser, 'Address') || '';
   }
   updateCheckoutSummary();
 }
 
 function updateCheckoutSummary() {
-  // In a real app, we'd fetch these settings from the API
   const deliveryFee = currentOrderType === 'delivery' ? 3.99 : 0;
   const taxRate = 0.08;
   
@@ -629,31 +846,31 @@ function updateCheckoutSummary() {
   const tax = subtotal * taxRate;
   const total = subtotal + deliveryFee + tax;
   document.getElementById('checkoutSummary').innerHTML = `
-    <h4 style="margin-bottom:12px;">Order Summary</h4>
-    ${cart.map(i => `<div class="summary-row"><span>${i.quantity}x ${i.name}</span><span>\$${getItemTotal(i).toFixed(2)}</span></div>`).join('')}
-    <div class="summary-row"><span>Subtotal</span><span>\$${subtotal.toFixed(2)}</span></div>
-    ${deliveryFee > 0 ? `<div class="summary-row"><span>Delivery Fee</span><span>\$${deliveryFee.toFixed(2)}</span></div>` : ''}
-    <div class="summary-row"><span>Tax (${(taxRate*100).toFixed(0)}%)</span><span>\$${tax.toFixed(2)}</span></div>
-    <div class="summary-row total"><span>Total</span><span>\$${total.toFixed(2)}</span></div>
+    <h4 style="margin-bottom:12px;">${getUI('orderSummary')}</h4>
+    ${cart.map(i => `<div class="summary-row"><span>${i.quantity}x ${t(i, 'name')}</span><span>\$${getItemTotal(i).toFixed(2)}</span></div>`).join('')}
+    <div class="summary-row"><span>${getUI('subtotal')}</span><span>\$${subtotal.toFixed(2)}</span></div>
+    ${deliveryFee > 0 ? `<div class="summary-row"><span>${getUI('delivery')}</span><span>\$${deliveryFee.toFixed(2)}</span></div>` : ''}
+    <div class="summary-row"><span>${getUI('tax')} (${(taxRate*100).toFixed(0)}%)</span><span>\$${tax.toFixed(2)}</span></div>
+    <div class="summary-row total"><span>${getUI('total')}</span><span>\$${total.toFixed(2)}</span></div>
   `;
 }
 
 function submitOrder() {
-  if (cart.length === 0) { toast('Cart is empty!', 'error'); return; }
+  if (cart.length === 0) { toast(getUI('emptyCart'), 'error'); return; }
   const name = document.getElementById('checkoutName').value.trim();
   const email = document.getElementById('checkoutEmail').value.trim();
   const phone = document.getElementById('checkoutPhone').value.trim();
   const address = document.getElementById('checkoutAddress').value.trim();
   const notes = document.getElementById('checkoutNotes').value.trim();
 
-  if (!name || !email || !phone) { toast('Please fill in all contact fields', 'error'); return; }
-  if (currentOrderType === 'delivery' && !address) { toast('Please enter a delivery address', 'error'); return; }
+  if (!name || !email || !phone) { toast(currentLang === 'ar' ? 'يرجى ملء جميع الحقول المطلوبة' : 'Please fill in all contact fields', 'error'); return; }
+  if (currentOrderType === 'delivery' && !address) { toast(getUI('addressPlaceholder'), 'error'); return; }
 
   showLoader();
   const orderData = {
     userId: currentUser ? currentUser.ID : 'guest',
     userName: name, userEmail: email, userPhone: phone,
-    items: cart.map(i => ({ name: i.name, quantity: i.quantity, price: i.price, customizations: i.customizations, itemTotal: getItemTotal(i) })),
+    items: cart.map(i => ({ name: t(i, 'name'), quantity: i.quantity, price: i.price, customizations: i.customizations, itemTotal: getItemTotal(i) })),
     subtotal: getSubtotal(),
     orderType: currentOrderType,
     address: address, notes: notes
@@ -663,7 +880,7 @@ function submitOrder() {
     .then(result => {
       if (result.success) {
         cart = []; saveCart();
-        toast('Order placed! ID: ' + result.orderId, 'success');
+        toast(getUI('orderPlaced') + ' ID: ' + result.orderId, 'success');
         showPage('orders');
       } else {
         toast('Order failed: ' + (result.message || 'Unknown error'), 'error');
@@ -678,30 +895,30 @@ function submitOrder() {
 // ===================== ORDERS =====================
 function loadOrders() {
   if (!currentUser) {
-    document.getElementById('ordersContent').innerHTML = '<div class="empty-state"><i class="fas fa-lock"></i><h3>Login to view orders</h3><p>Sign in to track your orders</p><button class="link-btn" onclick="showPage(\'profile\')">Sign In</button></div>';
+    document.getElementById('ordersContent').innerHTML = `<div class="empty-state"><i class="fas fa-lock"></i><h3>${getUI('loginToView')}</h3><p>${getUI('signIn')}</p><button class="link-btn" onclick="showPage('profile')">${getUI('signIn')}</button></div>`;
     return;
   }
   showLoader();
   api.get(`/orders/user/${currentUser.ID}`)
     .then(orders => {
       if (orders.length === 0) {
-        document.getElementById('ordersContent').innerHTML = '<div class="empty-state"><i class="fas fa-receipt"></i><h3>No orders yet</h3><p>Place your first order!</p><button class="link-btn" onclick="showPage(\'menu\')">Browse Menu</button></div>';
+        document.getElementById('ordersContent').innerHTML = `<div class="empty-state"><i class="fas fa-receipt"></i><h3>${getUI('noOrders')}</h3><p>${getUI('browseMenu')}</p><button class="link-btn" onclick="showPage('menu')">${getUI('browseMenu')}</button></div>`;
         return;
       }
       document.getElementById('ordersContent').innerHTML = orders.map(o => {
         const itemsList = o.Items.map(i => i.quantity + 'x ' + i.name).join(', ');
-        const date = new Date(o.CreatedAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+        const date = new Date(o.CreatedAt).toLocaleDateString(currentLang === 'ar' ? 'ar-EG' : 'en-US', { month: 'short', day: 'numeric', year: 'numeric', hour: '2-digit', minute: '2-digit' });
         return `<div class="order-card">
           <div class="order-card-header">
             <span class="order-id">#${o.ID}</span>
-            <span class="order-status status-${o.Status}">${o.Status}</span>
+            <span class="order-status status-${o.Status.replace(/ /g, '\\ ')}">${o.Status}</span>
           </div>
           <div class="order-items-list">${itemsList}</div>
           <div class="order-card-footer">
             <span class="order-date">${date}</span>
             <span class="order-total">\$${o.Total.toFixed(2)}</span>
           </div>
-          ${['Pending','Confirmed','Preparing','Ready','Out for Delivery'].includes(o.Status) ? `<button class="link-btn" style="margin-top:10px;" onclick="trackOrder('${o.ID}')"><i class="fas fa-map-marker-alt"></i> Track Order</button>` : ''}
+          ${['Pending','Confirmed','Preparing','Ready','Out for Delivery'].includes(o.Status) ? `<button class="link-btn" style="margin-top:10px;" onclick="trackOrder('${o.ID}')"><i class="fas fa-map-marker-alt"></i> ${getUI('trackOrder')}</button>` : ''}
         </div>`;
       }).join('');
     })
@@ -716,12 +933,19 @@ function trackOrder(orderId) {
   api.get(`/orders/${orderId}`)
     .then(order => {
       if (!order) { toast('Order not found', 'error'); return; }
-      const steps = ['Pending', 'Confirmed', 'Preparing', 'Ready', order.OrderType === 'delivery' ? 'Out for Delivery' : 'Pickup', 'Delivered'];
+      const stepsEn = ['Pending', 'Confirmed', 'Preparing', 'Ready', order.OrderType === 'delivery' ? 'Out for Delivery' : 'Pickup', 'Delivered'];
+      const stepsAr = ['قيد الانتظار', 'تم التأكيد', 'جاري التحضير', 'جاهز', order.OrderType === 'delivery' ? 'خارج للتوصيل' : 'جاهز للاستلام', 'تم التوصيل'];
+      const steps = currentLang === 'ar' ? stepsAr : stepsEn;
+      
       const icons = ['fa-clock', 'fa-check', 'fa-fire-burner', 'fa-box', 'fa-motorcycle', 'fa-circle-check'];
-      const descriptions = ['Your order has been placed','Restaurant confirmed your order','Your food is being prepared','Your order is ready','On the way to you','Order completed'];
-      const currentIdx = steps.indexOf(order.Status);
+      
+      const descEn = ['Your order has been placed','Restaurant confirmed your order','Your food is being prepared','Your order is ready','On the way to you','Order completed'];
+      const descAr = ['تم استلام طلبك', 'المطعم أكد طلبك', 'يتم تحضير طعامك الآن', 'طلبك أصبح جاهزاً', 'الطلب في الطريق إليك', 'تم إكمال الطلب بنجاح'];
+      const descriptions = currentLang === 'ar' ? descAr : descEn;
+      
+      const currentIdx = stepsEn.indexOf(order.Status);
 
-      let html = `<h4 style="margin-bottom:4px;">Order #${order.ID}</h4><p style="font-size:13px;color:var(--text-light);margin-bottom:16px;">${order.OrderType.charAt(0).toUpperCase() + order.OrderType.slice(1)} · \$${order.Total.toFixed(2)}</p>`;
+      let html = `<h4 style="margin-bottom:4px;">${getUI('orders')} #${order.ID}</h4><p style="font-size:13px;color:var(--text-light);margin-bottom:16px;">${getUI(order.OrderType)} · \$${order.Total.toFixed(2)}</p>`;
       html += '<div class="track-steps">';
       steps.forEach((s, i) => {
         const cls = i < currentIdx ? 'done' : i === currentIdx ? 'current' : '';
@@ -732,6 +956,7 @@ function trackOrder(orderId) {
       });
       html += '</div>';
       document.getElementById('trackContent').innerHTML = html;
+      document.getElementById('trackModal').querySelector('h3').textContent = getUI('orderTracking');
       document.getElementById('trackModal').classList.remove('hidden');
     })
     .catch(err => {
@@ -744,9 +969,9 @@ function trackOrder(orderId) {
 function updateHeaderUser() {
   const el = document.getElementById('headerUser');
   if (currentUser) {
-    el.innerHTML = `<button class="user-name-btn" onclick="showPage('profile')"><i class="fas fa-user"></i> ${currentUser.Name.split(' ')[0]}</button>`;
+    el.innerHTML = `<button class="user-name-btn" onclick="showPage('profile')"><i class="fas fa-user"></i> ${t(currentUser, 'Name').split(' ')[0]}</button>`;
   } else {
-    el.innerHTML = `<button class="user-name-btn" onclick="showPage('profile')">Sign In</button>`;
+    el.innerHTML = `<button class="user-name-btn" onclick="showPage('profile')">${getUI('signIn')}</button>`;
   }
 }
 
@@ -756,47 +981,47 @@ function renderProfile() {
     container.innerHTML = renderAuthForm('login');
     return;
   }
-  // The profile update form is not fully implemented in this version
-  // as it requires PUT requests which we haven't added to the helper.
   container.innerHTML = `
     <div class="profile-container">
       <div class="profile-card">
         <div class="profile-header">
           <div class="profile-avatar"><i class="fas fa-user"></i></div>
-          <div><div class="profile-name">${currentUser.Name}</div><div class="profile-email">${currentUser.Email}</div></div>
+          <div><div class="profile-name">${t(currentUser, 'Name')}</div><div class="profile-email">${currentUser.Email}</div></div>
         </div>
-        <p style="text-align:center; color:var(--text-light); padding:16px;">Profile editing is not yet implemented in this version.</p>
+        <p style="text-align:center; color:var(--text-light); padding:16px;">${getUI('profileEditNot')}</p>
       </div>
-      <button class="logout-btn" onclick="logout()"><i class="fas fa-sign-out-alt"></i> Logout</button>
+      <button class="logout-btn" onclick="logout()"><i class="fas fa-sign-out-alt"></i> ${getUI('logout')}</button>
     </div>`;
 }
 
 function renderAuthForm(mode) {
   if (mode === 'login') {
     return `<div class="auth-container"><div class="auth-card">
-      <h2><i class="fas fa-utensils" style="color:var(--primary)"></i><br>Welcome Back</h2>
-      <div class="form-group"><label>Email</label><input type="email" id="authEmail" placeholder="your@email.com"></div>
-      <div class="form-group"><label>Password</label><input type="password" id="authPass" placeholder="••••••••"></div>
-      <button class="submit-btn" onclick="doLogin()">Sign In</button>
-      <div class="auth-toggle">Don't have an account? <a onclick="document.getElementById('profileContent').innerHTML=renderAuthForm('register')">Sign Up</a></div>
+      <h2><i class="fas fa-utensils" style="color:var(--primary)"></i><br>${getUI('welcomeBack')}</h2>
+      <div class="form-group"><label>${getUI('email')}</label><input type="email" id="authEmail" placeholder="your@email.com"></div>
+      <div class="form-group"><label>${getUI('password')}</label><input type="password" id="authPass" placeholder="••••••••"></div>
+      <button class="submit-btn" onclick="doLogin()">${getUI('signIn')}</button>
+      <div class="auth-toggle">${getUI('noAccount')} <a onclick="document.getElementById('profileContent').innerHTML=renderAuthForm('register')">${getUI('signUp')}</a></div>
     </div></div>`;
   }
   return `<div class="auth-container"><div class="auth-card">
-    <h2><i class="fas fa-utensils" style="color:var(--primary)"></i><br>Create Account</h2>
-    <div class="form-group"><label>Full Name</label><input type="text" id="regName" placeholder="John Doe"></div>
-    <div class="form-group"><label>Email</label><input type="email" id="regEmail" placeholder="your@email.com"></div>
-    <div class="form-group"><label>Phone</label><input type="tel" id="regPhone" placeholder="+1 234 567 890"></div>
-    <div class="form-group"><label>Address</label><input type="text" id="regAddress" placeholder="123 Main St"></div>
-    <div class="form-group"><label>Password</label><input type="password" id="regPass" placeholder="Min 6 characters"></div>
-    <button class="submit-btn" onclick="doRegister()">Create Account</button>
-    <div class="auth-toggle">Already have an account? <a onclick="document.getElementById('profileContent').innerHTML=renderAuthForm('login')">Sign In</a></div>
+    <h2><i class="fas fa-utensils" style="color:var(--primary)"></i><br>${getUI('createAccount')}</h2>
+    <div class="form-group"><label>${getUI('fullName')} (EN)</label><input type="text" id="regName" placeholder="John Doe"></div>
+    <div class="form-group"><label>${getUI('fullName')} (AR)</label><input type="text" id="regNameAr" placeholder="جون دو"></div>
+    <div class="form-group"><label>${getUI('email')}</label><input type="email" id="regEmail" placeholder="your@email.com"></div>
+    <div class="form-group"><label>${getUI('phone')}</label><input type="tel" id="regPhone" placeholder="+1 234 567 890"></div>
+    <div class="form-group"><label>${getUI('deliveryAddress')} (EN)</label><input type="text" id="regAddress" placeholder="123 Main St"></div>
+    <div class="form-group"><label>${getUI('deliveryAddress')} (AR)</label><input type="text" id="regAddressAr" placeholder="123 شارع الرئيسي"></div>
+    <div class="form-group"><label>${getUI('password')}</label><input type="password" id="regPass" placeholder="Min 6 characters"></div>
+    <button class="submit-btn" onclick="doRegister()">${getUI('signUp')}</button>
+    <div class="auth-toggle">${getUI('hasAccount')} <a onclick="document.getElementById('profileContent').innerHTML=renderAuthForm('login')">${getUI('signIn')}</a></div>
   </div></div>`;
 }
 
 function doLogin() {
   const email = document.getElementById('authEmail').value.trim();
   const pass = document.getElementById('authPass').value;
-  if (!email || !pass) { toast('Please fill in all fields', 'error'); return; }
+  if (!email || !pass) { toast(currentLang==='ar'?'يرجى ملء جميع الحقول':'Please fill in all fields', 'error'); return; }
   showLoader();
   
   api.post('/login', { email, password: pass })
@@ -806,7 +1031,7 @@ function doLogin() {
         localStorage.setItem('fo_user', JSON.stringify(currentUser));
         updateHeaderUser();
         renderProfile();
-        toast('Welcome back, ' + currentUser.Name + '!', 'success');
+        toast((currentLang==='ar'?'مرحباً بعودتك، ':'Welcome back, ') + t(currentUser, 'Name') + '!', 'success');
       } else {
          toast(r.message || 'Login failed', 'error');
       }
@@ -819,15 +1044,17 @@ function doLogin() {
 
 function doRegister() {
   const name = document.getElementById('regName').value.trim();
+  const name_ar = document.getElementById('regNameAr').value.trim();
   const email = document.getElementById('regEmail').value.trim();
   const phone = document.getElementById('regPhone').value.trim();
   const address = document.getElementById('regAddress').value.trim();
+  const address_ar = document.getElementById('regAddressAr').value.trim();
   const pass = document.getElementById('regPass').value;
-  if (!name || !email || !pass) { toast('Please fill required fields', 'error'); return; }
-  if (pass.length < 6) { toast('Password must be at least 6 characters', 'error'); return; }
+  if (!name || !email || !pass) { toast(currentLang==='ar'?'يرجى ملء الحقول المطلوبة':'Please fill required fields', 'error'); return; }
+  if (pass.length < 6) { toast(currentLang==='ar'?'كلمة المرور يجب أن تكون 6 أحرف على الأقل':'Password must be at least 6 characters', 'error'); return; }
   showLoader();
 
-  const registrationData = { name, email, phone, address, password: pass };
+  const registrationData = { name, name_ar, email, phone, address, address_ar, password: pass };
 
   api.post('/register', registrationData)
     .then(r => {
@@ -836,7 +1063,7 @@ function doRegister() {
         localStorage.setItem('fo_user', JSON.stringify(currentUser));
         updateHeaderUser();
         renderProfile();
-        toast('Account created!', 'success');
+        toast(currentLang==='ar'?'تم إنشاء الحساب!':'Account created!', 'success');
       } else {
         toast(r.message || 'Registration failed', 'error');
       }
@@ -847,17 +1074,12 @@ function doRegister() {
     .finally(hideLoader);
 }
 
-// The 'saveProfile' function is not implemented in this version as it requires a PUT request.
-function saveProfile() {
-    toast('Profile updating is not yet implemented.', 'info');
-}
-
 function logout() {
   currentUser = null;
   localStorage.removeItem('fo_user');
   updateHeaderUser();
   renderProfile();
-  toast('Logged out', 'info');
+  toast(currentLang==='ar'?'تم تسجيل الخروج':'Logged out', 'info');
 }
 </script>
 </body>

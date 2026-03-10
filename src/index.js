@@ -44,8 +44,8 @@ app.get('/menu', async (c) => {
  */
 app.get('/categories', async (c) => {
   try {
-    const { results } = await c.env.DB.prepare("SELECT DISTINCT Category FROM Menu ORDER BY Category").all();
-    return c.json(results.map(row => row.Category));
+    const { results } = await c.env.DB.prepare("SELECT DISTINCT Category, Category_ar FROM Menu ORDER BY Category").all();
+    return c.json(results.map(row => ({ en: row.Category, ar: row.Category_ar || row.Category })));
   } catch (e) {
     return c.json({ error: 'Failed to retrieve categories' }, 500);
   }
@@ -57,7 +57,7 @@ app.get('/categories', async (c) => {
 app.get('/settings', async (c) => {
   try {
     const { results } = await c.env.DB.prepare("SELECT * FROM Settings").all();
-    const settings = Object.fromEntries(results.map(row => [row.Key, row.Value]));
+    const settings = Object.fromEntries(results.map(row => [row.Key, { en: row.Value, ar: row.Value_ar || row.Value }]));
     return c.json(settings);
   } catch (e) {
     return c.json({ error: 'Failed to retrieve settings' }, 500);
@@ -142,7 +142,7 @@ app.get('/dashboard-stats', async (c) => {
  * POST /register
  */
 app.post('/register', async (c) => {
-  const { name, email, phone, password, address } = await c.req.json();
+  const { name, name_ar, email, phone, password, address, address_ar } = await c.req.json();
   if (!name || !email || !password) return c.json({ error: 'Required fields missing' }, 400);
   try {
     const existingUser = await c.env.DB.prepare("SELECT ID FROM Users WHERE Email = ?").bind(email).first();
@@ -151,9 +151,9 @@ app.post('/register', async (c) => {
     const passwordHash = await hashPassword(password);
     const now = new Date().toISOString();
     await c.env.DB.prepare(
-      "INSERT INTO Users (ID, Name, Email, Phone, PasswordHash, Address, CreatedAt) VALUES (?, ?, ?, ?, ?, ?, ?)"
-    ).bind(id, name, email, phone || '', passwordHash, address || '', now).run();
-    return c.json({ success: true, user: { ID: id, Name: name, Email: email } });
+      "INSERT INTO Users (ID, Name, Name_ar, Email, Phone, PasswordHash, Address, Address_ar, CreatedAt) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)"
+    ).bind(id, name, name_ar || '', email, phone || '', passwordHash, address || '', address_ar || '', now).run();
+    return c.json({ success: true, user: { ID: id, Name: name, Name_ar: name_ar || '', Email: email, Phone: phone, Address: address, Address_ar: address_ar } });
   } catch (e) {
     return c.json({ error: 'Registration failed' }, 500);
   }
@@ -168,7 +168,7 @@ app.post('/login', async (c) => {
     const user = await c.env.DB.prepare("SELECT * FROM Users WHERE Email = ?").bind(email).first();
     const passwordHash = await hashPassword(password);
     if (user && user.PasswordHash === passwordHash) {
-      return c.json({ success: true, user: { ID: user.ID, Name: user.Name, Email: user.Email, Phone: user.Phone, Address: user.Address } });
+      return c.json({ success: true, user: { ID: user.ID, Name: user.Name, Name_ar: user.Name_ar, Email: user.Email, Phone: user.Phone, Address: user.Address, Address_ar: user.Address_ar } });
     }
     return c.json({ error: 'Invalid credentials' }, 401);
   } catch (e) {
@@ -230,6 +230,27 @@ app.put('/orders/:orderId/status', async (c) => {
 });
 
 /**
+ * POST /menu
+ */
+app.post('/menu', async (c) => {
+  const data = await c.req.json();
+  try {
+    const id = 'M_' + Math.random().toString(36).substr(2, 9);
+    await c.env.DB.prepare(
+      "INSERT INTO Menu (ID, Name, Name_ar, Category, Category_ar, Description, Description_ar, Price, ImageURL, ImageURL_ar, Customizations, Available) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
+    ).bind(
+      id, data.Name, data.Name_ar || '', data.Category, data.Category_ar || '', 
+      data.Description || '', data.Description_ar || '', data.Price, 
+      data.ImageURL || '', data.ImageURL_ar || '', 
+      JSON.stringify(data.Customizations || []), 1
+    ).run();
+    return c.json({ success: true, ID: id });
+  } catch (e) {
+    return c.json({ error: 'Failed to create menu item' }, 500);
+  }
+});
+
+/**
  * PUT /menu/:itemId
  */
 app.put('/menu/:itemId', async (c) => {
@@ -237,16 +258,19 @@ app.put('/menu/:itemId', async (c) => {
   const data = await c.req.json();
   try {
     await c.env.DB.prepare(
-      "UPDATE Menu SET Name = ?, Category = ?, Description = ?, Price = ?, ImageURL = ?, Customizations = ? WHERE ID = ?"
+      "UPDATE Menu SET Name = ?, Name_ar = ?, Category = ?, Category_ar = ?, Description = ?, Description_ar = ?, Price = ?, ImageURL = ?, ImageURL_ar = ?, Customizations = ? WHERE ID = ?"
     ).bind(
-      data.Name, data.Category, data.Description, data.Price, 
-      data.ImageURL, JSON.stringify(data.Customizations || []), itemId
+      data.Name, data.Name_ar || '', data.Category, data.Category_ar || '', 
+      data.Description || '', data.Description_ar || '', data.Price, 
+      data.ImageURL || '', data.ImageURL_ar || '', 
+      JSON.stringify(data.Customizations || []), itemId
     ).run();
     return c.json({ success: true });
   } catch (e) {
     return c.json({ error: 'Failed to update menu item' }, 500);
   }
 });
+
 
 /**
  * PUT /menu/:itemId/availability

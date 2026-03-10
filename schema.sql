@@ -9,10 +9,14 @@ DROP TABLE IF EXISTS Menu;
 CREATE TABLE Menu (
   ID TEXT PRIMARY KEY,
   Category TEXT,
+  Category_ar TEXT,
   Name TEXT NOT NULL,
+  Name_ar TEXT,
   Description TEXT,
+  Description_ar TEXT,
   Price REAL NOT NULL,
   ImageURL TEXT,
+  ImageURL_ar TEXT,
   Available INTEGER DEFAULT 1, -- 1 for TRUE, 0 for FALSE
   Customizations TEXT         -- Storing as a JSON string
 );
@@ -20,10 +24,12 @@ CREATE TABLE Menu (
 CREATE TABLE Users (
   ID TEXT PRIMARY KEY,
   Name TEXT NOT NULL,
+  Name_ar TEXT,
   Email TEXT NOT NULL UNIQUE,
   Phone TEXT,
   PasswordHash TEXT NOT NULL,
   Address TEXT,
+  Address_ar TEXT,
   CreatedAt TEXT NOT NULL
 );
 
@@ -48,5 +54,6 @@ CREATE TABLE Orders (
 
 CREATE TABLE Settings (
   Key TEXT PRIMARY KEY,
-  Value TEXT
+  Value TEXT,
+  Value_ar TEXT
 );
